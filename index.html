@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <title>Ruleta del Stand - Puntos y Premios</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #202530;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+      --border: #2c3342;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+    .top {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); padding: 14px 16px; border-radius: 14px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select {
+      font: inherit; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); padding: 10px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #07140c; border-color: transparent; }
+    button.secondary { background: var(--accent-2); color: #05131c; border-color: transparent; }
+    button.danger { background: var(--danger); color: #fff; border-color: transparent; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .grid-stand { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    .wheel-stage {
+      position: relative; width: min(360px, 100%); aspect-ratio: 1 / 1; margin: 8px auto 14px;
+      display: grid; place-items: center;
+    }
+    .pointer {
+      position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 5;
+      width: 0; height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid #facc15;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,.6));
+    }
+    canvas#wheel {
+      width: 100%; height: 100%; border-radius: 50%;
+      box-shadow: 0 0 0 6px #252b38, 0 14px 30px rgba(0,0,0,.45);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1 1 auto; }
+    .result-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    .hidden { display: none !important; }
+    .pill {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .ok { color: #4ade80; }
+    .warn { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <strong id="brandTitle">Ruleta del Stand</strong>
+        <div class="muted" id="brandSub">Premios para futuras compras + puntos acumulados</div>
+      </div>
+      <div class="tabs">
+        <button data-tab="cliente" class="primary">Ruleta</button>
+        <button data-tab="caja">Caja / Canje</button>
+        <button data-tab="config">Configurar premios</button>
+      </div>
+    </header>
+
+    <!-- VISTA CLIENTE -->
+    <section id="tab-cliente" class="grid-stand">
+      <div class="card" style="text-align:center;">
+        <div class="wheel-stage">
+          <div class="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="420" height="420"></canvas>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <input id="tokenInput" placeholder="Código de compra (ej. ST-9K4M)" maxlength="16" autocomplete="off" />
+          <input id="clienteRef" placeholder="Alias/cel opcional (puntos)" maxlength="32" autocomplete="off" />
+        </div>
+        <button id="spinBtn" class="primary" style="width:100%;">Girar ruleta</button>
+
+        <div class="result-box" id="resultBox">
+          <span class="muted">Pedí el código de un solo uso al vendedor tras tu compra.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Consultar puntos y cupones</h3>
+        <div class="row">
+          <input id="lookupRef" placeholder="Ingresá tu alias/cel o código PRM-..." maxlength="32" />
+          <button id="lookupBtn" class="secondary">Consultar</button>
+        </div>
+        <div class="result-box" id="lookupBox">
+          <span class="muted">Sin consultas recientes.</span>
+        </div>
+        <div style="margin-top:14px;">
+          <div class="muted" style="margin-bottom:6px;">Probabilidades configuradas (peso relativo)</div>
+          <div id="probSummary" class="row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA CAJA -->
+    <section id="tab-caja" class="card hidden">
+      <div id="cajaLock">
+        <h3>Acceso de Caja (PIN)</h3>
+        <p class="muted">PIN por defecto inicial: <code>1234</code> (cambialo en Configurar premios).</p>
+        <div class="row" style="max-width:360px;">
+          <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN de caja" maxlength="12" />
+          <button id="unlockBtn" class="primary">Entrar</button>
+        </div>
+        <div class="muted" id="lockMsg" style="margin-top:8px;"></div>
+      </div>
+
+      <div id="cajaPanel" class="hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <h3>Operación de Stand</h3>
+          <button id="lockBtn">Bloquear caja</button>
+        </div>
+
+        <div class="grid-stand">
+          <div class="card">
+            <h4>1. Emitir giro de un solo uso</h4>
+            <p class="muted">Entregá este código al cliente tras cobrar.</p>
+            <button id="genTokenBtn" class="primary">Generar código de giro</button>
+            <div class="result-box" id="tokenOut"><span class="muted">Ningún código generado aún.</span></div>
+          </div>
+
+          <div class="card">
+            <h4>2. Validar / Canjear cupón</h4>
+            <div class="row">
+              <input id="redeemCode" placeholder="Código PRM-XXXXXX" maxlength="20" />
+              <button id="checkCodeBtn">Verificar</button>
+              <button id="redeemBtn" class="secondary">Marcar canjeado</button>
+            </div>
+            <div class="result-box" id="redeemOut"><span class="muted">Verificá vigencia, tope y estado.</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h4>Historial reciente de cupones</h4>
+          <div style="overflow:auto;">
+            <table>
+              <thead>
+                <tr><th>Código</th><th>Premio</th><th>Cliente</th><th>Vence</th><th>Estado</th></tr>
+              </thead>
+              <tbody id="cuponesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA CONFIGURACIÓN -->
+    <section id="tab-config" class="card hidden">
+      <h3>Configuración del Stand (porcentajes / pesos y reglas)</h3>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="cfgNombre" placeholder="Nombre del stand" />
+        <input id="cfgPin" type="password" placeholder="Nuevo PIN de caja (opcional)" />
+        <button id="saveMetaBtn" class="primary">Guardar datos</button>
+      </div>
+
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Premio</th><th>Tipo</th><th>Valor</th><th>Peso (%)</th>
+              <th>Mín. compra</th><th>Días vence</th><th>Tope/día</th><th>Activo</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="gajosTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button id="addGajoBtn" class="secondary">+ Agregar gajo</button>
+        <button id="saveGajosBtn" class="primary">Guardar ruleta</button>
+        <button id="exportBtn">Exportar JSON</button>
+        <label class="pill" style="cursor:pointer;">
+          Importar JSON <input id="importFile" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="resetDemoBtn" class="danger">Restablecer base</button>
+      </div>
+      <div class="muted" id="cfgMsg" style="margin-top:10px;"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "stand_ruleta_v1";
+    const PALETTE = ["#2563eb","#0d9488","#4f46e5","#059669","#d97706","#db2777","#7c3aed","#ca8a04","#0891b2","#65a30d"];
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    function randCode(prefix, len = 6) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const arr = crypto.getRandomValues(new Uint8Array(len));
+      return prefix + [...arr].map(n => chars[n % chars.length]).join("");
+    }
+    function todayKey() { return new Date().toISOString().slice(0, 10); }
+    function addDaysIso(days) {
+      const d = new Date(Date.now() + days * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+
+    const DEFAULT_GAJOS = [
+      { id: "g1", titulo: "+50 Puntos", tipo: "puntos", valor: 50, peso: 25, minCompra: 0, diasVence: 365, topeDia: 999, activo: true },
+      { id: "g2", titulo: "10% OFF próxima", tipo: "porcentaje", valor: 10, peso: 25, minCompra: 5000, diasVence: 20, topeDia: 999, activo: true },
+      { id: "g3", titulo: "+100 Puntos", tipo: "puntos", valor: 100, peso: 15, minCompra: 0, diasVence: 365, topeDia: 999, activo: true },
+      { id: "g4", titulo: "15% OFF próxima", tipo: "porcentaje", valor: 15, peso: 12, minCompra: 8000, diasVence: 20, topeDia: 40, activo: true },
+      { id: "g5", titulo: "Extra gratis", tipo: "extra", valor: 1, peso: 10, minCompra: 4000, diasVence: 15, topeDia: 30, activo: true },
+      { id: "g6", titulo: "2x1 selecto", tipo: "dos_por_uno", valor: 1, peso: 6, minCompra: 6000, diasVence: 15, topeDia: 15, activo: true },
+      { id: "g7", titulo: "$2000 cupón", tipo: "monto", valor: 2000, peso: 5, minCompra: 10000, diasVence: 21, topeDia: 10, activo: true },
+      { id: "g8", titulo: "Premio estrella", tipo: "estrella", valor: 25, peso: 2, minCompra: 12000, diasVence: 30, topeDia: 3, activo: true }
+    ];
+
+    let state = null;
+    let cajaUnlocked = false;
+    let failedPinCount = 0;
+    let lockUntil = 0;
+    let wheelAngle = 0;
+    let spinning = false;
+
+    async function defaultState() {
+      const salt = randCode("S_", 8);
+      return {
+        nombre: "Mi Stand",
+        salt,
+        pinHash: await sha256(salt + ":1234"),
+        gajos: structuredClone(DEFAULT_GAJOS),
+        tokens: [],      // { code, used, createdAt, usedAt }
+        cupones: [],     // { code, titulo, tipo, valor, minCompra, vence, ref, estado, fecha, canjeadoEn }
+        puntos: {},      // { [ref]: number }
+        entregasDia: {}  // { [YYYY-MM-DD]: { [gajoId]: count } }
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        state = raw ? JSON.parse(raw) : await defaultState();
+      } catch {
+        state = await defaultState();
+      }
+      if (!state.salt) state.salt = randCode("S_", 8);
+      if (!Array.isArray(state.gajos) || !state.gajos.length) state.gajos = structuredClone(DEFAULT_GAJOS);
+      saveState();
+    }
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+
+    function activeGajos() {
+      const list = state.gajos.filter(g => g.activo && Number(g.peso) > 0);
+      return list.length ? list : [{ id: "fallback", titulo: "+10 Puntos", tipo: "puntos", valor: 10, peso: 100, minCompra: 0, diasVence: 30, topeDia: 999, activo: true }];
+    }
+
+    function drawWheel(rot) {
+      const gajos = activeGajos();
+      const n = gajos.length;
+      const arc = (Math.PI * 2) / n;
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < n; i++) {
+        // -PI/2 alinea el índice 0 con el puntero superior
+        const start = rot + i * arc - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, start + arc);
+        ctx.fillStyle = PALETTE[i % PALETTE.length];
+        ctx.fill();
+        ctx.strokeStyle = "rgba(15,17,21,.55)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.fillStyle = "#fff";
+        ctx.font = "700 15px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText(String(gajos[i].titulo).slice(0, 18), r - 16, 5);
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.fillStyle = "#11141a"; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = "#facc15"; ctx.stroke();
+    }
+
+    function renderMeta() {
+      document.getElementById("brandTitle").textContent = state.nombre || "Ruleta del Stand";
+      document.getElementById("cfgNombre").value = state.nombre || "";
+      const list = activeGajos();
+      const total = list.reduce((a, b) => a + Number(b.peso), 0) || 1;
+      const box = document.getElementById("probSummary");
+      box.textContent = "";
+      list.forEach(g => {
+        const pct = ((Number(g.peso) / total) * 100).toFixed(1);
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.textContent = `${g.titulo}: ${pct}%`;
+        box.appendChild(span);
+      });
+    }
+
+    function pickGajoConTope() {
+      const hoy = todayKey();
+      const usadosHoy = state.entregasDia[hoy] || {};
+      const pool = activeGajos().filter(g => (usadosHoy[g.id] || 0) < Number(g.topeDia || 999));
+      const candidatos = pool.length ? pool : activeGajos();
+      const total = candidatos.reduce((s, g) => s + Number(g.peso), 0);
+      let r = Math.random() * total;
+      for (const g of candidatos) {
+        r -= Number(g.peso);
+        if (r <= 0) return g;
+      }
+      return candidatos[0];
+    }
+
+    function setResult(nodes) {
+      const box = document.getElementById("resultBox");
+      box.textContent = "";
+      nodes.forEach(n => box.append(n));
+    }
+
+    document.getElementById("spinBtn").addEventListener("click", () => {
+      if (spinning) return;
+      const rawToken = document.getElementById("tokenInput").value.trim().toUpperCase();
+      const tokenObj = state.tokens.find(t => t.code === rawToken);
+      if (!tokenObj) {
+        setResult([document.createTextNode("Código de compra inválido. Pedilo en caja.")]);
+        return;
+      }
+      if (tokenObj.used) {
+        setResult([document.createTextNode("Ese código ya fue utilizado.")]);
+        return;
+      }
+
+      spinning = true;
+      document.getElementById("spinBtn").disabled = true;
+      tokenObj.used = true;
+      tokenObj.usedAt = new Date().toISOString();
+
+      const gajos = activeGajos();
+      const elegido = pickGajoConTope();
+      const idx = Math.max(0, gajos.findIndex(g => g.id === elegido.id));
+      const arc = (Math.PI * 2) / gajos.length;
+      const center = idx * arc + arc / 2;
+      const targetMod = (Math.PI * 2 - (center % (Math.PI * 2))) % (Math.PI * 2);
+      const curMod = wheelAngle % (Math.PI * 2);
+      const delta = ((targetMod - curMod + Math.PI * 2) % (Math.PI * 2)) + Math.PI * 2 * 6;
+      const start = wheelAngle, t0 = performance.now(), dur = 3400;
+
+      function anim(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        wheelAngle = start + delta * ease;
+        drawWheel(wheelAngle);
+        if (p < 1) return requestAnimationFrame(anim);
+
+        const ref = document.getElementById("clienteRef").value.trim().toLowerCase().slice(0, 32);
+        const hoy = todayKey();
+        state.entregasDia[hoy] = state.entregasDia[hoy] || {};
+        state.entregasDia[hoy][elegido.id] = (state.entregasDia[hoy][elegido.id] || 0) + 1;
+
+        const outNodes = [];
+        const title = document.createElement("strong");
+        title.textContent = `Ganaste: ${elegido.titulo}`;
+        outNodes.push(title, document.createElement("br"));
+
+        if (elegido.tipo === "puntos") {
+          const clave = ref || randCode("CLI-", 5);
+          state.puntos[clave] = (state.puntos[clave] || 0) + Number(elegido.valor || 0);
+          outNodes.push(document.createTextNode(`Puntos acreditados a ${clave}: total ${state.puntos[clave]} pts.`));
+        } else {
+          const code = randCode("PRM-", 6);
+          const vence = addDaysIso(Number(elegido.diasVence || 20));
+          state.cupones.unshift({
+            code,
+            titulo: elegido.titulo,
+            tipo: elegido.tipo,
+            valor: elegido.valor,
+            minCompra: Number(elegido.minCompra || 0),
+            vence,
+            ref: ref || "-",
+            estado: "activo",
+            fecha: hoy,
+            canjeadoEn: null
+          });
+          const codeEl = document.createElement("code");
+          codeEl.textContent = code;
+          outNodes.push(
+            document.createTextNode("Código: "), codeEl, document.createElement("br"),
+            document.createTextNode(`Compra mínima: $${elegido.minCompra || 0} · Vence: ${vence}`)
+          );
+        }
+
+        saveState();
+        renderCupones();
+        setResult(outNodes);
+        document.getElementById("tokenInput").value = "";
+        spinning = false;
+        document.getElementById("spinBtn").disabled = false;
+      }
+      requestAnimationFrame(anim);
+    });
+
+    document.getElementById("lookupBtn").addEventListener("click", () => {
+      const q = document.getElementById("lookupRef").value.trim().toLowerCase();
+      const box = document.getElementById("lookupBox");
+      box.textContent = "";
+      if (!q) { box.textContent = "Ingresá un código o referencia."; return; }
+      const cup = state.cupones.find(c => c.code.toLowerCase() === q);
+      if (cup) {
+        const vencido = cup.vence < todayKey() && cup.estado === "activo";
+        box.textContent = `${cup.code} — ${cup.titulo} | Estado: ${vencido ? "vencido" : cup.estado} | Vence: ${cup.vence}`;
+        return;
+      }
+      if (q in state.puntos) {
+        box.textContent = `Saldo de ${q}: ${state.puntos[q]} puntos.`;
+        return;
+      }
+      box.textContent = "No se encontraron registros.";
+    });
+
+    // Tabs
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        ["cliente", "caja", "config"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("primary", b.dataset.tab === tab));
+      });
+    });
+
+    // Caja
+    document.getElementById("unlockBtn").addEventListener("click", async () => {
+      const now = Date.now();
+      if (now < lockUntil) {
+        document.getElementById("lockMsg").textContent = `Esperá ${Math.ceil((lockUntil - now) / 1000)}s por intentos fallidos.`;
+        return;
+      }
+      const pin = document.getElementById("pinInput").value;
+      const hash = await sha256(`${state.salt}:${pin}`);
+      if (hash === state.pinHash) {
+        cajaUnlocked = true; failedPinCount = 0;
+        document.getElementById("cajaLock").classList.add("hidden");
+        document.getElementById("cajaPanel").classList.remove("hidden");
+        document.getElementById("pinInput").value = "";
+        document.getElementById("lockMsg").textContent = "";
+        renderCupones();
+      } else {
+        failedPinCount++;
+        if (failedPinCount >= 5) { lockUntil = now + 30000; failedPinCount = 0; }
+        document.getElementById("lockMsg").textContent = "PIN incorrecto.";
+      }
+    });
+
+    document.getElementById("lockBtn").addEventListener("click", () => {
+      cajaUnlocked = false;
+      document.getElementById("cajaPanel").classList.add("hidden");
+      document.getElementById("cajaLock").classList.remove("hidden");
+    });
+
+    document.getElementById("genTokenBtn").addEventListener("click", () => {
+      if (!cajaUnlocked) return;
+      const code = randCode("ST-", 5);
+      state.tokens.unshift({ code, used: false, createdAt: new Date().toISOString(), usedAt: null });
+      saveState();
+      const out = document.getElementById("tokenOut");
+      out.textContent = "Código activo: ";
+      const c = document.createElement("code"); c.textContent = code;
+      out.append(c);
+    });
+
+    function findCup(code) {
+      const clean = code.trim().toUpperCase();
+      return state.cupones.find(c => c.code === clean);
+    }
+
+    document.getElementById("checkCodeBtn").addEventListener("click", () => {
+      if (!cajaUnlocked) return;
+      const cup = findCup(document.getElementById("redeemCode").value);
+      const out = document.getElementById("redeemOut");
+      if (!cup) { out.textContent = "Cupón inexistente."; return; }
+      const vencido = cup.vence < todayKey() && cup.estado === "activo";
+      out.textContent = `${cup.titulo} | Mín: $${cup.minCompra} | Vence: ${cup.vence} | Estado: ${vencido ? "vencido" : cup.estado}`;
+    });
+
+    document.getElementById("redeemBtn").addEventListener("click", () => {
+      if (!cajaUnlocked) return;
+      const cup = findCup(document.getElementById("redeemCode").value);
+      const out = document.getElementById("redeemOut");
+      if (!cup) { out.textContent = "Cupón inexistente."; return; }
+      if (cup.estado === "canjeado") { out.textContent = "Ya fue canjeado anteriormente."; return; }
+      if (cup.vence < todayKey()) { out.textContent = "Cupón vencido."; return; }
+      cup.estado = "canjeado";
+      cup.canjeadoEn = new Date().toISOString();
+      saveState();
+      renderCupones();
+      out.textContent = `Canjeado: ${cup.code} (${cup.titulo}).`;
+    });
+
+    function renderCupones() {
+      const tb = document.getElementById("cuponesTbody");
+      tb.textContent = "";
+      state.cupones.slice(0, 30).forEach(c => {
+        const tr = document.createElement("tr");
+        const vencido = c.vence < todayKey() && c.estado === "activo";
+        const estadoTxt = vencido ? "vencido" : c.estado;
+        [c.code, c.titulo, c.ref, c.vence, estadoTxt].forEach((val, i) => {
+          const td = document.createElement("td");
+          td.textContent = val;
+          if (i === 4) td.className = estadoTxt === "activo" ? "ok" : "warn";
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+    }
+
+    // Config
+    function renderConfigTable() {
+      const tb = document.getElementById("gajosTbody");
+      tb.textContent = "";
+      state.gajos.forEach((g, i) => {
+        const tr = document.createElement("tr");
+        const mkInput = (val, type = "text", w = "85px") => {
+          const inp = document.createElement("input");
+          inp.type = type; inp.value = val; inp.style.width = w;
+          return inp;
+        };
+        const tInp = mkInput(g.titulo, "text", "145px");
+        const sel = document.createElement("select");
+        ["puntos","porcentaje","monto","extra","dos_por_uno","estrella"].forEach(tp => {
+          const opt = document.createElement("option"); opt.value = tp; opt.textContent = tp;
+          if (tp === g.tipo) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        const vInp = mkInput(g.valor, "number", "75px");
+        const pInp = mkInput(g.peso, "number", "70px");
+        const mInp = mkInput(g.minCompra, "number", "85px");
+        const dInp = mkInput(g.diasVence, "number", "65px");
+        const lInp = mkInput(g.topeDia, "number", "65px");
+        const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = !!g.activo;
+        const del = document.createElement("button"); del.textContent = "X"; del.className = "danger";
+        del.addEventListener("click", () => { state.gajos.splice(i, 1); renderConfigTable(); });
+
+        tr.dataset.id = g.id;
+        [tInp, sel, vInp, pInp, mInp, dInp, lInp, chk, del].forEach(el => {
+          const td = document.createElement("td"); td.appendChild(el); tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+    }
+
+    document.getElementById("addGajoBtn").addEventListener("click", () => {
+      state.gajos.push({
+        id: randCode("G_", 5), titulo: "Nuevo premio", tipo: "porcentaje",
+        valor: 10, peso: 10, minCompra: 5000, diasVence: 20, topeDia: 20, activo: true
+      });
+      renderConfigTable();
+    });
+
+    document.getElementById("saveGajosBtn").addEventListener("click", () => {
+      const rows = [...document.querySelectorAll("#gajosTbody tr")];
+      state.gajos = rows.map(tr => {
+        const tds = tr.querySelectorAll("td");
+        return {
+          id: tr.dataset.id,
+          titulo: tds[0].firstChild.value.trim() || "Premio",
+          tipo: tds[1].firstChild.value,
+          valor: Math.max(0, Number(tds[2].firstChild.value || 0)),
+          peso: Math.max(0, Number(tds[3].firstChild.value || 0)),
+          minCompra: Math.max(0, Number(tds[4].firstChild.value || 0)),
+          diasVence: Math.max(1, Number(tds[5].firstChild.value || 15)),
+          topeDia: Math.max(1, Number(tds[6].firstChild.value || 999)),
+          activo: tds[7].firstChild.checked
+        };
+      });
+      saveState();
+      renderMeta();
+      drawWheel(wheelAngle);
+      document.getElementById("cfgMsg").textContent = "Ruleta guardada.";
+    });
+
+    document.getElementById("saveMetaBtn").addEventListener("click", async () => {
+      const nuevoNombre = document.getElementById("cfgNombre").value.trim();
+      const nuevoPin = document.getElementById("cfgPin").value;
+      if (nuevoNombre) state.nombre = nuevoNombre.slice(0, 40);
+      if (nuevoPin && nuevoPin.length >= 4) {
+        state.salt = randCode("S_", 8);
+        state.pinHash = await sha256(`${state.salt}:${nuevoPin}`);
+        document.getElementById("cfgPin").value = "";
+      }
+      saveState();
+      renderMeta();
+      document.getElementById("cfgMsg").textContent = "Datos actualizados.";
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `stand-ruleta-${todayKey()}.json`;
+      a.click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.gajos)) throw new Error("Formato inválido");
+        state = parsed;
+        saveState();
+        renderMeta(); renderConfigTable(); renderCupones(); drawWheel(wheelAngle);
+        document.getElementById("cfgMsg").textContent = "Respaldo importado.";
+      } catch {
+        document.getElementById("cfgMsg").textContent = "Archivo JSON no válido.";
+      }
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", async () => {
+      state = await defaultState();
+      saveState();
+      renderMeta(); renderConfigTable(); renderCupones(); drawWheel(wheelAngle);
+      document.getElementById("cfgMsg").textContent = "Base restablecida (PIN: 1234).";
+    });
+
+    (async function init() {
+      await loadState();
+      renderMeta();
+      renderConfigTable();
+      renderCupones();
+      drawWheel(0);
+    })();
+  </script>
+</body>
+</html>
