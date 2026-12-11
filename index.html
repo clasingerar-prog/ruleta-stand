@@ -16,7 +16,7 @@
       margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg); color: var(--text); padding: 16px;
     }
-    .wrap { max-width: 880px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 16px; }
     .top {
       background: var(--panel); border: 1px solid var(--border);
       padding: 14px 18px; border-radius: 14px; text-align: center;
@@ -61,13 +61,15 @@
       font-size: 12px; padding: 4px 8px; border-radius: 999px;
       background: var(--panel-2); border: 1px solid var(--border);
     }
+    .list-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .list-item:last-child { border-bottom: 0; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="top">
       <strong id="brandTitle" style="font-size:20px;">Ruleta del Stand</strong>
-      <div class="muted" id="brandSub">Escaneaste el QR: girá con tu código de compra y sumá puntos</div>
+      <div class="muted">Escaneaste el QR: girá con tu código de compra y sumá puntos</div>
     </header>
 
     <main class="grid">
@@ -78,7 +80,7 @@
         </div>
         <div class="row" style="margin-bottom:10px;">
           <input id="tokenInput" placeholder="Código de compra (ej. ST-9K4M)" maxlength="16" autocomplete="off" />
-          <input id="clienteRef" placeholder="Alias o cel para puntos (opcional)" maxlength="32" autocomplete="off" />
+          <input id="clienteRef" placeholder="Alias o cel (opcional)" maxlength="32" autocomplete="off" />
         </div>
         <button id="spinBtn" class="primary" style="width:100%;">Girar ruleta</button>
         <div class="box" id="resultBox">
@@ -89,11 +91,12 @@
       <section class="card">
         <h3 style="margin-top:0;">Mis puntos y cupones</h3>
         <div class="row">
-          <input id="lookupRef" placeholder="Tu alias/cel o código PRM-..." maxlength="32" />
+          <input id="lookupRef" placeholder="Alias/cel, PRM-... o dejá vacío" maxlength="32" />
           <button id="lookupBtn" class="secondary">Consultar</button>
+          <button id="clearLookupBtn" type="button">Todos</button>
         </div>
         <div class="box" id="lookupBox">
-          <span class="muted">Consultá tu saldo de puntos o el estado de tu cupón.</span>
+          <span class="muted">Cargando tus registros...</span>
         </div>
         <div style="margin-top:16px;">
           <div class="muted">Premios disponibles en esta ruleta</div>
@@ -104,17 +107,21 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "stand_ruleta_v2";
+    const STORAGE_KEY = "stand_ruleta_v3";
+    const LEGACY_KEY = "stand_ruleta_v2";
+    const DEVICE_KEY = "stand_cliente_id_v1";
+    const ALIAS_KEY = "stand_cliente_alias_v1";
     const PALETTE = ["#2563eb","#0d9488","#4f46e5","#059669","#d97706","#db2777","#7c3aed","#ca8a04"];
-    const SLOTS_BASE = [
-      { slot: 1, peso: 25, base: "+50 Puntos", tipo: "puntos", valor: 50, minCompra: 0, diasVence: 365, topeDia: 999 },
-      { slot: 2, peso: 25, base: "10% OFF próxima compra", tipo: "porcentaje", valor: 10, minCompra: 5000, diasVence: 20, topeDia: 999 },
-      { slot: 3, peso: 15, base: "+100 Puntos", tipo: "puntos", valor: 100, minCompra: 0, diasVence: 365, topeDia: 999 },
-      { slot: 4, peso: 12, base: "15% OFF próxima compra", tipo: "porcentaje", valor: 15, minCompra: 8000, diasVence: 20, topeDia: 40 },
-      { slot: 5, peso: 10, base: "Extra / agregado gratis", tipo: "extra", valor: 1, minCompra: 4000, diasVence: 15, topeDia: 30 },
-      { slot: 6, peso: 6,  base: "2x1 en ítem selecto", tipo: "dos_por_uno", valor: 1, minCompra: 6000, diasVence: 15, topeDia: 15 },
-      { slot: 7, peso: 5,  base: "$2000 en próxima compra", tipo: "monto", valor: 2000, minCompra: 10000, diasVence: 21, topeDia: 10 },
-      { slot: 8, peso: 2,  base: "Premio estrella", tipo: "estrella", valor: 25, minCompra: 12000, diasVence: 30, topeDia: 3 }
+
+    const DEFAULT_GENERALES = [
+      { slot: 1, peso: 25, base: "+50 Puntos", tipo: "puntos", valor: 50, minCompra: 0, topeDia: 999 },
+      { slot: 2, peso: 25, base: "10% OFF próxima compra", tipo: "porcentaje", valor: 10, minCompra: 5000, topeDia: 999 },
+      { slot: 3, peso: 15, base: "+100 Puntos", tipo: "puntos", valor: 100, minCompra: 0, topeDia: 999 },
+      { slot: 4, peso: 12, base: "15% OFF próxima compra", tipo: "porcentaje", valor: 15, minCompra: 8000, topeDia: 40 },
+      { slot: 5, peso: 10, base: "Extra / agregado gratis", tipo: "extra", valor: 1, minCompra: 4000, topeDia: 30 },
+      { slot: 6, peso: 6,  base: "2x1 en ítem selecto", tipo: "dos_por_uno", valor: 1, minCompra: 6000, topeDia: 15 },
+      { slot: 7, peso: 5,  base: "$2000 en próxima compra", tipo: "monto", valor: 2000, minCompra: 10000, topeDia: 10 },
+      { slot: 8, peso: 2,  base: "Premio estrella", tipo: "estrella", valor: 25, minCompra: 12000, topeDia: 3 }
     ];
 
     function randCode(prefix, len = 6) {
@@ -122,53 +129,89 @@
       const arr = crypto.getRandomValues(new Uint8Array(len));
       return prefix + [...arr].map(n => chars[n % chars.length]).join("");
     }
-    function todayKey() { return new Date().toISOString().slice(0, 10); }
-    function addDaysIso(days) { return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10); }
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id) { id = randCode("DEV-", 6); localStorage.setItem(DEVICE_KEY, id); }
+      return id;
+    }
+    const deviceId = getDeviceId();
 
-    function normalizeSlots(rawSlots) {
-      return SLOTS_BASE.map((base, idx) => {
-        const found = Array.isArray(rawSlots) ? rawSlots.find(s => Number(s.slot) === base.slot) || rawSlots[idx] : null;
-        const custom = found && typeof found.custom === "string" ? found.custom.trim().slice(0, 40) : "";
-        const usarCustom = Boolean(found && found.usarCustom && custom);
-        return { ...base, custom, usarCustom, titulo: usarCustom ? custom : base.base };
+    function normRef(v) { return String(v || "").trim().toLowerCase().slice(0, 32); }
+    function todayKey() { return new Date().toISOString().slice(0, 10); }
+    function addBusinessDaysIso(days = 5) {
+      const d = new Date();
+      let added = 0;
+      while (added < days) {
+        d.setDate(d.getDate() + 1);
+        const day = d.getDay();
+        if (day !== 0 && day !== 6) added++;
+      }
+      return d.toISOString().slice(0, 10);
+    }
+
+    function normalizeSlots(parsed) {
+      const gen = Array.isArray(parsed.generales) && parsed.generales.length === 8 ? parsed.generales : DEFAULT_GENERALES;
+      return DEFAULT_GENERALES.map((def, i) => {
+        const g = gen[i] || def;
+        const customSlot = Array.isArray(parsed.slots) ? parsed.slots[i] : null;
+        const custom = typeof customSlot?.custom === "string" ? customSlot.custom.trim().slice(0, 40) : "";
+        const fechaFin = typeof customSlot?.fechaFin === "string" ? customSlot.fechaFin : "";
+        const vigente = !fechaFin || fechaFin >= todayKey();
+        const usarCustom = Boolean(customSlot?.usarCustom && custom && vigente);
+        const baseTitulo = String(g.base || def.base).trim().slice(0, 40) || def.base;
+        return {
+          slot: def.slot, peso: def.peso, tipo: g.tipo || def.tipo,
+          valor: Number(g.valor ?? def.valor), minCompra: Number(g.minCompra ?? def.minCompra),
+          topeDia: Number(g.topeDia ?? def.topeDia), custom, fechaFin, usarCustom,
+          titulo: usarCustom ? custom : baseTitulo
+        };
       });
     }
 
     function loadState() {
-      let parsed = {};
-      try { parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw && localStorage.getItem(LEGACY_KEY)) {
+        raw = localStorage.getItem(LEGACY_KEY);
+        localStorage.setItem(STORAGE_KEY, raw);
+      }
+      let p = {};
+      try { p = JSON.parse(raw || "{}"); } catch {}
       const state = {
-        nombre: typeof parsed.nombre === "string" && parsed.nombre.trim() ? parsed.nombre.trim().slice(0, 40) : "Ruleta del Stand",
-        salt: parsed.salt || "",
-        pinHash: parsed.pinHash || "",
-        slots: normalizeSlots(parsed.slots),
-        tokens: Array.isArray(parsed.tokens) ? parsed.tokens : [],
-        cupones: Array.isArray(parsed.cupones) ? parsed.cupones : [],
-        puntos: parsed.puntos && typeof parsed.puntos === "object" ? parsed.puntos : {},
-        entregasDia: parsed.entregasDia && typeof parsed.entregasDia === "object" ? parsed.entregasDia : {},
+        nombre: typeof p.nombre === "string" && p.nombre.trim() ? p.nombre.trim().slice(0, 40) : "Ruleta del Stand",
+        salt: p.salt || "",
+        pinHash: p.pinHash || "",
+        generales: Array.isArray(p.generales) && p.generales.length === 8 ? p.generales : structuredClone(DEFAULT_GENERALES),
+        slots: Array.isArray(p.slots) ? p.slots : [],
+        tokens: Array.isArray(p.tokens) ? p.tokens : [],
+        cupones: Array.isArray(p.cupones) ? p.cupones : [],
+        puntos: p.puntos && typeof p.puntos === "object" ? p.puntos : {},
+        entregasDia: p.entregasDia && typeof p.entregasDia === "object" ? p.entregasDia : {},
         metrics: {
-          escaneosQr: Number(parsed.metrics?.escaneosQr || 0),
-          tokensEmitidos: Number(parsed.metrics?.tokensEmitidos || 0),
-          girosCompletados: Number(parsed.metrics?.girosCompletados || 0),
-          montoCanjeTotal: Number(parsed.metrics?.montoCanjeTotal || 0)
+          escaneosQr: Number(p.metrics?.escaneosQr || 0),
+          tokensEmitidos: Number(p.metrics?.tokensEmitidos || 0),
+          girosCompletados: Number(p.metrics?.girosCompletados || 0),
+          montoCanjeTotal: Number(p.metrics?.montoCanjeTotal || 0)
         }
       };
       if (new URLSearchParams(location.search).get("qr") === "1") {
         state.metrics.escaneosQr += 1;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
+      state.resolvedSlots = normalizeSlots(state);
       return state;
     }
 
     let state = loadState();
-    let wheelAngle = 0;
-    let spinning = false;
+    let wheelAngle = 0, spinning = false;
     const canvas = document.getElementById("wheel");
     const ctx = canvas.getContext("2d");
 
+    const savedAlias = normRef(localStorage.getItem(ALIAS_KEY));
+    if (savedAlias) document.getElementById("clienteRef").value = savedAlias;
+
     function drawWheel(rot) {
-      const n = state.slots.length;
-      const arc = (Math.PI * 2) / n;
+      const slots = state.resolvedSlots;
+      const n = slots.length, arc = (Math.PI * 2) / n;
       const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = 0; i < n; i++) {
@@ -178,7 +221,7 @@
         ctx.strokeStyle = "rgba(15,17,21,.55)"; ctx.lineWidth = 2; ctx.stroke();
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(start + arc / 2);
         ctx.fillStyle = "#fff"; ctx.font = "700 14px system-ui"; ctx.textAlign = "right";
-        ctx.fillText(state.slots[i].titulo.slice(0, 20), r - 16, 5); ctx.restore();
+        ctx.fillText(slots[i].titulo.slice(0, 20), r - 16, 5); ctx.restore();
       }
       ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2);
       ctx.fillStyle = "#11141a"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#facc15"; ctx.stroke();
@@ -188,7 +231,7 @@
       document.getElementById("brandTitle").textContent = state.nombre;
       const wrap = document.getElementById("slotPills");
       wrap.textContent = "";
-      state.slots.forEach(s => {
+      state.resolvedSlots.forEach(s => {
         const el = document.createElement("span");
         el.className = "pill";
         el.textContent = `${s.slot}. ${s.titulo}`;
@@ -199,8 +242,8 @@
     function pickSlot() {
       const hoy = todayKey();
       const usados = state.entregasDia[hoy] || {};
-      const pool = state.slots.filter(s => (usados[s.slot] || 0) < s.topeDia);
-      const list = pool.length ? pool : state.slots;
+      const pool = state.resolvedSlots.filter(s => (usados[s.slot] || 0) < s.topeDia);
+      const list = pool.length ? pool : state.resolvedSlots;
       const total = list.reduce((acc, s) => acc + s.peso, 0);
       let r = Math.random() * total;
       for (const s of list) { r -= s.peso; if (r <= 0) return s; }
@@ -211,6 +254,53 @@
       const box = document.getElementById("resultBox");
       box.textContent = "";
       nodes.forEach(n => box.append(n));
+    }
+
+    function renderLookup(query = "") {
+      state = loadState();
+      const q = normRef(query);
+      const box = document.getElementById("lookupBox");
+      box.textContent = "";
+
+      const aliasActual = normRef(localStorage.getItem(ALIAS_KEY));
+      const devKey = deviceId.toLowerCase();
+
+      let ptsTotal = 0;
+      let ptsLabel = aliasActual || devKey;
+      if (q && !q.startsWith("prm-")) {
+        ptsTotal = Number(state.puntos[q] || 0);
+        ptsLabel = q;
+      } else {
+        const keys = new Set([devKey]);
+        if (aliasActual) keys.add(aliasActual);
+        keys.forEach(k => { ptsTotal += Number(state.puntos[k] || 0); });
+      }
+
+      const cups = state.cupones.filter(c => {
+        if (q.startsWith("prm-")) return normRef(c.code) === q;
+        if (q) return normRef(c.code) === q || normRef(c.alias) === q || normRef(c.ref) === q;
+        return c.deviceId === deviceId || (aliasActual && normRef(c.alias) === aliasActual);
+      });
+
+      const header = document.createElement("div");
+      header.innerHTML = `<strong>Puntos (${ptsLabel}):</strong> ${ptsTotal} pts <span class="muted">(no vencen)</span>`;
+      box.appendChild(header);
+
+      if (!cups.length) {
+        const p = document.createElement("div");
+        p.className = "muted"; p.style.marginTop = "6px";
+        p.textContent = "Sin cupones/premios registrados para esa consulta.";
+        box.appendChild(p);
+        return;
+      }
+
+      cups.slice(0, 20).forEach(c => {
+        const est = (c.estado === "activo" && c.vence < todayKey()) ? "vencido" : c.estado;
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.textContent = `${c.code} · ${c.titulo} · Vence: ${c.vence} · ${est}`;
+        box.appendChild(div);
+      });
     }
 
     document.getElementById("spinBtn").addEventListener("click", () => {
@@ -227,8 +317,8 @@
       tok.usedAt = new Date().toISOString();
 
       const elegido = pickSlot();
-      const idx = state.slots.findIndex(s => s.slot === elegido.slot);
-      const arc = (Math.PI * 2) / state.slots.length;
+      const idx = state.resolvedSlots.findIndex(s => s.slot === elegido.slot);
+      const arc = (Math.PI * 2) / state.resolvedSlots.length;
       const center = idx * arc + arc / 2;
       const targetMod = (Math.PI * 2 - (center % (Math.PI * 2))) % (Math.PI * 2);
       const curMod = wheelAngle % (Math.PI * 2);
@@ -241,7 +331,10 @@
         drawWheel(wheelAngle);
         if (p < 1) return requestAnimationFrame(frame);
 
-        const ref = document.getElementById("clienteRef").value.trim().toLowerCase().slice(0, 32);
+        const aliasInput = normRef(document.getElementById("clienteRef").value) || normRef(localStorage.getItem(ALIAS_KEY));
+        if (aliasInput) localStorage.setItem(ALIAS_KEY, aliasInput);
+        const clavePts = aliasInput || deviceId.toLowerCase();
+
         const hoy = todayKey();
         state.entregasDia[hoy] = state.entregasDia[hoy] || {};
         state.entregasDia[hoy][elegido.slot] = (state.entregasDia[hoy][elegido.slot] || 0) + 1;
@@ -253,24 +346,25 @@
         out.push(strong, document.createElement("br"));
 
         if (elegido.tipo === "puntos") {
-          const key = ref || randCode("CLI-", 5);
-          state.puntos[key] = (state.puntos[key] || 0) + elegido.valor;
-          out.push(document.createTextNode(`Puntos acreditados a ${key}: ${state.puntos[key]} pts.`));
+          state.puntos[clavePts] = (state.puntos[clavePts] || 0) + elegido.valor;
+          out.push(document.createTextNode(`Puntos acumulados (${clavePts}): ${state.puntos[clavePts]} pts.`));
         } else {
           const cupCode = randCode("PRM-", 6);
-          const vence = addDaysIso(elegido.diasVence);
+          const vence = addBusinessDaysIso(5);
           state.cupones.unshift({
             code: cupCode, slot: elegido.slot, titulo: elegido.titulo,
-            minCompra: elegido.minCompra, vence, ref: ref || "-",
-            estado: "activo", fecha: hoy, canjeadoEn: null, montoCompra: 0
+            minCompra: elegido.minCompra, vence,
+            alias: aliasInput || "", ref: aliasInput || deviceId,
+            deviceId, estado: "activo", fecha: hoy, canjeadoEn: null, montoCompra: 0
           });
           const codeEl = document.createElement("code"); codeEl.textContent = cupCode;
           out.push(document.createTextNode("Cupón: "), codeEl, document.createElement("br"),
-            document.createTextNode(`Compra mín.: $${elegido.minCompra} · Vence: ${vence}`));
+            document.createTextNode(`Compra mín.: $${elegido.minCompra} · Vence en 5 días hábiles (${vence})`));
         }
 
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         setResult(out);
+        renderLookup(document.getElementById("lookupRef").value);
         document.getElementById("tokenInput").value = "";
         spinning = false;
         document.getElementById("spinBtn").disabled = false;
@@ -279,22 +373,16 @@
     });
 
     document.getElementById("lookupBtn").addEventListener("click", () => {
-      state = loadState();
-      const q = document.getElementById("lookupRef").value.trim().toLowerCase();
-      const box = document.getElementById("lookupBox");
-      if (!q) { box.textContent = "Ingresá un código o alias."; return; }
-      const cup = state.cupones.find(c => c.code.toLowerCase() === q);
-      if (cup) {
-        const est = (cup.estado === "activo" && cup.vence < todayKey()) ? "vencido" : cup.estado;
-        box.textContent = `${cup.code} — ${cup.titulo} | Estado: ${est} | Vence: ${cup.vence}`;
-        return;
-      }
-      if (q in state.puntos) { box.textContent = `Saldo de ${q}: ${state.puntos[q]} puntos.`; return; }
-      box.textContent = "Sin registros para ese dato.";
+      renderLookup(document.getElementById("lookupRef").value);
+    });
+    document.getElementById("clearLookupBtn").addEventListener("click", () => {
+      document.getElementById("lookupRef").value = "";
+      renderLookup("");
     });
 
     renderPills();
     drawWheel(0);
+    renderLookup("");
   </script>
 </body>
 </html>
