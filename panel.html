@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Panel del Stand</title>
+  <style>
+    :root {
+      --bg: #0f1115; --panel: #171a21; --panel-2: #202530;
+      --text: #f3f5f8; --muted: #9aa4b2; --accent: #22c55e;
+      --accent-2: #38bdf8; --danger: #ef4444; --border: #2c3342;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1 1 auto; }
+    input, button { font: inherit; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); padding: 10px 12px; }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: var(--accent); color: #07140c; border-color: transparent; }
+    button.secondary { background: var(--accent-2); color: #05131c; border-color: transparent; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi strong { font-size: 20px; display: block; }
+    .bar-wrap { width: 110px; height: 8px; background: #101318; border-radius: 999px; overflow: hidden; }
+    .bar { height: 100%; background: var(--accent-2); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card" id="lockCard">
+      <h2 style="margin-top:0;">Mini Panel del Stand (Privado)</h2>
+      <p class="muted">PIN inicial: <code>1234</code> (cambialo adentro).</p>
+      <div class="row" style="max-width:360px;">
+        <input id="pinInp" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" />
+        <button id="loginBtn" class="primary">Entrar</button>
+      </div>
+      <div class="muted" id="lockMsg" style="margin-top:8px;"></div>
+    </section>
+
+    <div id="app" class="hidden" style="display:grid; gap:16px;">
+      <header class="card row" style="justify-content:space-between;">
+        <div>
+          <strong id="panelTitle">Mini Panel</strong>
+          <div class="muted"><a href="./index.html" style="color:#38bdf8;">Abrir vista pública del QR</a></div>
+        </div>
+        <button id="logoutBtn">Bloquear</button>
+      </header>
+
+      <section class="kpis" id="kpiGrid"></section>
+
+      <section class="grid">
+        <div class="card">
+          <h3 style="margin-top:0;">1. Emitir token de giro</h3>
+          <button id="genTokenBtn" class="primary">Generar código de un solo uso</button>
+          <div class="box" id="tokenBox"><span class="muted">Sin código generado.</span></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">2. Validar y canjear cupón</h3>
+          <div class="row">
+            <input id="cupInp" placeholder="PRM-XXXXXX" maxlength="20" />
+            <input id="montoInp" type="number" placeholder="Monto compra (opcional)" min="0" />
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="checkBtn">Verificar</button>
+            <button id="redeemBtn" class="secondary">Marcar canjeado</button>
+          </div>
+          <div class="box" id="cupBox"><span class="muted">Ingresá un código para validar.</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin-top:0;">Desglose por slot (1 a 8)</h3>
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>Slot</th><th>Premio activo</th><th>Hoy</th><th>Total</th><th>% real</th><th>Barra</th></tr>
+            </thead>
+            <tbody id="slotsStatsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin-top:0;">3. Mis premios (8 slots fijos · frecuencia bloqueada)</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="nombreInp" placeholder="Nombre del stand" />
+          <input id="nuevoPinInp" type="password" placeholder="Nuevo PIN (opcional)" />
+          <button id="saveMetaBtn" class="secondary">Guardar datos</button>
+        </div>
+        <div style="overflow:auto;">
+          <table>
+            <thead><tr><th>Slot</th><th>Freq.</th><th>Premio base</th><th>Premio propio</th><th>Usar mío</th></tr></thead>
+            <tbody id="slotsTbody"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button id="saveSlotsBtn" class="primary">Guardar premios</button>
+          <button id="exportBtn">Exportar métricas JSON</button>
+        </div>
+        <div class="muted" id="cfgMsg" style="margin-top:8px;"></div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin-top:0;">Historial reciente de cupones</h3>
+        <div style="overflow:auto;">
+          <table>
+            <thead><tr><th>Código</th><th>Premio</th><th>Vence</th><th>Estado</th><th>Compra</th></tr></thead>
+            <tbody id="histTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "stand_ruleta_v2";
+    const SLOTS_BASE = [
+      { slot: 1, peso: 25, base: "+50 Puntos" },
+      { slot: 2, peso: 25, base: "10% OFF próxima compra" },
+      { slot: 3, peso: 15, base: "+100 Puntos" },
+      { slot: 4, peso: 12, base: "15% OFF próxima compra" },
+      { slot: 5, peso: 10, base: "Extra / agregado gratis" },
+      { slot: 6, peso: 6,  base: "2x1 en ítem selecto" },
+      { slot: 7, peso: 5,  base: "$2000 en próxima compra" },
+      { slot: 8, peso: 2,  base: "Premio estrella" }
+    ];
+
+    async function sha256(txt) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+    function randCode(prefix, len = 5) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const arr = crypto.getRandomValues(new Uint8Array(len));
+      return prefix + [...arr].map(n => chars[n % chars.length]).join("");
+    }
+    function todayKey() { return new Date().toISOString().slice(0, 10); }
+
+    function loadState() {
+      let p = {};
+      try { p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
+      return {
+        nombre: p.nombre || "Ruleta del Stand",
+        salt: p.salt || "",
+        pinHash: p.pinHash || "",
+        slots: SLOTS_BASE.map((b, i) => ({
+          slot: b.slot,
+          custom: p.slots?.[i]?.custom || "",
+          usarCustom: Boolean(p.slots?.[i]?.usarCustom)
+        })),
+        tokens: Array.isArray(p.tokens) ? p.tokens : [],
+        cupones: Array.isArray(p.cupones) ? p.cupones : [],
+        puntos: p.puntos && typeof p.puntos === "object" ? p.puntos : {},
+        entregasDia: p.entregasDia && typeof p.entregasDia === "object" ? p.entregasDia : {},
+        metrics: {
+          escaneosQr: Number(p.metrics?.escaneosQr || 0),
+          tokensEmitidos: Number(p.metrics?.tokensEmitidos || 0),
+          girosCompletados: Number(p.metrics?.girosCompletados || 0),
+          montoCanjeTotal: Number(p.metrics?.montoCanjeTotal || 0)
+        }
+      };
+    }
+
+    let state = loadState();
+    let unlocked = false, fails = 0, lockUntil = 0;
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const now = Date.now();
+      if (now < lockUntil) {
+        document.getElementById("lockMsg").textContent = `Esperá ${Math.ceil((lockUntil - now) / 1000)}s.`;
+        return;
+      }
+      state = loadState();
+      if (!state.salt || !state.pinHash) {
+        state.salt = randCode("S_", 8);
+        state.pinHash = await sha256(`${state.salt}:1234`);
+        save();
+      }
+      const pin = document.getElementById("pinInp").value;
+      if (await sha256(`${state.salt}:${pin}`) === state.pinHash) {
+        unlocked = true; fails = 0;
+        document.getElementById("lockCard").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        renderAll();
+      } else {
+        fails++;
+        if (fails >= 5) { lockUntil = now + 30000; fails = 0; }
+        document.getElementById("lockMsg").textContent = "PIN incorrecto.";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      unlocked = false;
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("lockCard").classList.remove("hidden");
+      document.getElementById("pinInp").value = "";
+    });
+
+    function renderAll() {
+      document.getElementById("panelTitle").textContent = `Mini Panel — ${state.nombre}`;
+      document.getElementById("nombreInp").value = state.nombre;
+
+      const emitidos = state.cupones.length;
+      const canjeados = state.cupones.filter(c => c.estado === "canjeado").length;
+      const tasaCanje = emitidos ? `${((canjeados / emitidos) * 100).toFixed(1)}%` : "0%";
+      const tasaActiv = state.metrics.tokensEmitidos
+        ? `${((state.metrics.girosCompletados / state.metrics.tokensEmitidos) * 100).toFixed(1)}%`
+        : "0%";
+
+      const kpis = [
+        ["Escaneos QR", state.metrics.escaneosQr],
+        ["Tokens emitidos", state.metrics.tokensEmitidos],
+        ["Giros hechos", state.metrics.girosCompletados],
+        ["Activación", tasaActiv],
+        ["Canjes", canjeados],
+        ["Tasa canje", tasaCanje],
+        ["Venta en canje", `$${state.metrics.montoCanjeTotal}`]
+      ];
+      const kg = document.getElementById("kpiGrid"); kg.textContent = "";
+      kpis.forEach(([l, v]) => {
+        const d = document.createElement("div"); d.className = "kpi";
+        d.innerHTML = `<span class="muted"></span><strong></strong>`;
+        d.children[0].textContent = l; d.children[1].textContent = v;
+        kg.appendChild(d);
+      });
+
+      const hoy = todayKey();
+      const hoyMap = state.entregasDia[hoy] || {};
+      const totMap = {};
+      Object.values(state.entregasDia).forEach(dia => {
+        Object.entries(dia || {}).forEach(([slot, cnt]) => {
+          totMap[slot] = (totMap[slot] || 0) + Number(cnt || 0);
+        });
+      });
+      const sumTotal = Object.values(totMap).reduce((a, b) => a + b, 0);
+
+      const stb = document.getElementById("slotsStatsTbody"); stb.textContent = "";
+      SLOTS_BASE.forEach((b, i) => {
+        const cur = state.slots[i] || { custom: "", usarCustom: false };
+        const titulo = cur.usarCustom && cur.custom.trim() ? cur.custom.trim() : b.base;
+        const hoyCnt = Number(hoyMap[b.slot] || 0);
+        const totCnt = Number(totMap[b.slot] || 0);
+        const pct = sumTotal ? ((totCnt / sumTotal) * 100) : 0;
+
+        const tr = document.createElement("tr");
+        const barWrap = document.createElement("div"); barWrap.className = "bar-wrap";
+        const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = `${Math.min(100, pct)}%`;
+        barWrap.appendChild(bar);
+
+        [b.slot, titulo, hoyCnt, totCnt, `${pct.toFixed(1)}%`, barWrap].forEach(val => {
+          const td = document.createElement("td");
+          if (val instanceof HTMLElement) td.appendChild(val); else td.textContent = val;
+          tr.appendChild(td);
+        });
+        stb.appendChild(tr);
+      });
+
+      const tb = document.getElementById("slotsTbody"); tb.textContent = "";
+      SLOTS_BASE.forEach((b, i) => {
+        const cur = state.slots[i] || { custom: "", usarCustom: false };
+        const tr = document.createElement("tr");
+        const inp = document.createElement("input"); inp.value = cur.custom; inp.placeholder = "Premio propio (opcional)"; inp.maxLength = 40;
+        const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = cur.usarCustom;
+        [b.slot, `${b.peso}%`, b.base, inp, chk].forEach(val => {
+          const td = document.createElement("td");
+          if (val instanceof HTMLElement) td.appendChild(val); else td.textContent = val;
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+
+      const hb = document.getElementById("histTbody"); hb.textContent = "";
+      state.cupones.slice(0, 25).forEach(c => {
+        const tr = document.createElement("tr");
+        const est = (c.estado === "activo" && c.vence < todayKey()) ? "vencido" : c.estado;
+        [c.code, c.titulo, c.vence, est, `$${c.montoCompra || 0}`].forEach(v => {
+          const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+        });
+        hb.appendChild(tr);
+      });
+    }
+
+    document.getElementById("genTokenBtn").addEventListener("click", () => {
+      if (!unlocked) return;
+      state = loadState();
+      const code = randCode("ST-", 5);
+      state.tokens.unshift({ code, used: false, createdAt: new Date().toISOString(), usedAt: null });
+      state.metrics.tokensEmitidos += 1;
+      save(); renderAll();
+      const box = document.getElementById("tokenBox");
+      box.textContent = "Código activo: ";
+      const c = document.createElement("code"); c.textContent = code; box.appendChild(c);
+    });
+
+    function findCup() {
+      const q = document.getElementById("cupInp").value.trim().toUpperCase();
+      return state.cupones.find(c => c.code === q);
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", () => {
+      if (!unlocked) return;
+      state = loadState();
+      const cup = findCup();
+      const box = document.getElementById("cupBox");
+      if (!cup) { box.textContent = "Cupón inexistente."; return; }
+      const est = (cup.estado === "activo" && cup.vence < todayKey()) ? "vencido" : cup.estado;
+      box.textContent = `${cup.titulo} | Mín: $${cup.minCompra} | Vence: ${cup.vence} | Estado: ${est}`;
+    });
+
+    document.getElementById("redeemBtn").addEventListener("click", () => {
+      if (!unlocked) return;
+      state = loadState();
+      const cup = findCup();
+      const box = document.getElementById("cupBox");
+      if (!cup) { box.textContent = "Cupón inexistente."; return; }
+      if (cup.estado === "canjeado") { box.textContent = "Ya fue canjeado."; return; }
+      if (cup.vence < todayKey()) { box.textContent = "Cupón vencido."; return; }
+      const monto = Math.max(0, Number(document.getElementById("montoInp").value || 0));
+      cup.estado = "canjeado";
+      cup.canjeadoEn = new Date().toISOString();
+      cup.montoCompra = monto;
+      state.metrics.montoCanjeTotal += monto;
+      save(); renderAll();
+      box.textContent = `Canjeado: ${cup.code} (${cup.titulo}).`;
+    });
+
+    document.getElementById("saveSlotsBtn").addEventListener("click", () => {
+      if (!unlocked) return;
+      const rows = [...document.querySelectorAll("#slotsTbody tr")];
+      state.slots = rows.map((tr, i) => ({
+        slot: SLOTS_BASE[i].slot,
+        custom: tr.children[3].firstChild.value.trim().slice(0, 40),
+        usarCustom: tr.children[4].firstChild.checked
+      }));
+      save(); renderAll();
+      document.getElementById("cfgMsg").textContent = "Premios guardados. La ruleta pública ya los usa.";
+    });
+
+    document.getElementById("saveMetaBtn").addEventListener("click", async () => {
+      if (!unlocked) return;
+      const n = document.getElementById("nombreInp").value.trim();
+      const p = document.getElementById("nuevoPinInp").value;
+      if (n) state.nombre = n.slice(0, 40);
+      if (p && p.length >= 4) {
+        state.salt = randCode("S_", 8);
+        state.pinHash = await sha256(`${state.salt}:${p}`);
+        document.getElementById("nuevoPinInp").value = "";
+      }
+      save(); renderAll();
+      document.getElementById("cfgMsg").textContent = "Datos actualizados.";
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `stand-metricas-${todayKey()}.json`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
