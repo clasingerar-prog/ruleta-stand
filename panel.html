@@ -12,7 +12,7 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 1020px; margin: 0 auto; display: grid; gap: 16px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -38,10 +38,13 @@
     <section class="card" id="lockCard">
       <h2 style="margin-top:0;">Mini Panel del Stand (Privado)</h2>
       <p class="muted">PIN inicial: <code>1234</code> (cambialo adentro).</p>
-      <div class="row" style="max-width:360px;">
+      <div class="row" style="max-width:420px;">
         <input id="pinInp" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" />
         <button id="loginBtn" class="primary">Entrar</button>
       </div>
+      <label class="muted" style="display:inline-flex; gap:6px; align-items:center; margin-top:8px;">
+        <input id="rememberCaja" type="checkbox" /> Recordar sesión en este dispositivo (8 hs)
+      </label>
       <div class="muted" id="lockMsg" style="margin-top:8px;"></div>
     </section>
 
@@ -49,7 +52,10 @@
       <header class="card row" style="justify-content:space-between;">
         <div>
           <strong id="panelTitle">Mini Panel</strong>
-          <div class="muted"><a href="./index.html" style="color:#38bdf8;">Abrir vista pública del QR</a></div>
+          <div class="muted">
+            <a href="./index.html" style="color:#38bdf8;">Vista pública QR</a> ·
+            <a href="./generales.html" style="color:#38bdf8;">Promos generales</a>
+          </div>
         </div>
         <button id="logoutBtn">Bloquear</button>
       </header>
@@ -81,16 +87,14 @@
         <h3 style="margin-top:0;">Desglose por slot (1 a 8)</h3>
         <div style="overflow:auto;">
           <table>
-            <thead>
-              <tr><th>Slot</th><th>Premio activo</th><th>Hoy</th><th>Total</th><th>% real</th><th>Barra</th></tr>
-            </thead>
+            <thead><tr><th>Slot</th><th>Premio activo</th><th>Hoy</th><th>Total</th><th>% real</th><th>Barra</th></tr></thead>
             <tbody id="slotsStatsTbody"></tbody>
           </table>
         </div>
       </section>
 
       <section class="card">
-        <h3 style="margin-top:0;">3. Mis premios (8 slots fijos · frecuencia bloqueada)</h3>
+        <h3 style="margin-top:0;">3. Mis premios (8 slots fijos · vigencia estándar: 5 días hábiles)</h3>
         <div class="row" style="margin-bottom:10px;">
           <input id="nombreInp" placeholder="Nombre del stand" />
           <input id="nuevoPinInp" type="password" placeholder="Nuevo PIN (opcional)" />
@@ -98,7 +102,7 @@
         </div>
         <div style="overflow:auto;">
           <table>
-            <thead><tr><th>Slot</th><th>Freq.</th><th>Premio base</th><th>Premio propio</th><th>Usar mío</th></tr></thead>
+            <thead><tr><th>Slot</th><th>Freq.</th><th>Premio base</th><th>Premio propio</th><th>Fin propio</th><th>Usar mío</th></tr></thead>
             <tbody id="slotsTbody"></tbody>
           </table>
         </div>
@@ -110,7 +114,7 @@
       </section>
 
       <section class="card">
-        <h3 style="margin-top:0;">Historial reciente de cupones</h3>
+        <h3 style="margin-top:0;">Historial de cupones (incluye vencidos)</h3>
         <div style="overflow:auto;">
           <table>
             <thead><tr><th>Código</th><th>Premio</th><th>Vence</th><th>Estado</th><th>Compra</th></tr></thead>
@@ -122,7 +126,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "stand_ruleta_v2";
+    const STORAGE_KEY = "stand_ruleta_v3";
+    const SESSION_KEY = "stand_caja_session_v1";
     const SLOTS_BASE = [
       { slot: 1, peso: 25, base: "+50 Puntos" },
       { slot: 2, peso: 25, base: "10% OFF próxima compra" },
@@ -152,9 +157,11 @@
         nombre: p.nombre || "Ruleta del Stand",
         salt: p.salt || "",
         pinHash: p.pinHash || "",
+        generales: Array.isArray(p.generales) && p.generales.length === 8 ? p.generales : SLOTS_BASE.map(s => ({ ...s })),
         slots: SLOTS_BASE.map((b, i) => ({
           slot: b.slot,
           custom: p.slots?.[i]?.custom || "",
+          fechaFin: p.slots?.[i]?.fechaFin || "",
           usarCustom: Boolean(p.slots?.[i]?.usarCustom)
         })),
         tokens: Array.isArray(p.tokens) ? p.tokens : [],
@@ -174,6 +181,13 @@
     let unlocked = false, fails = 0, lockUntil = 0;
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
+    function enterPanel() {
+      unlocked = true;
+      document.getElementById("lockCard").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      renderAll();
+    }
+
     document.getElementById("loginBtn").addEventListener("click", async () => {
       const now = Date.now();
       if (now < lockUntil) {
@@ -188,10 +202,11 @@
       }
       const pin = document.getElementById("pinInp").value;
       if (await sha256(`${state.salt}:${pin}`) === state.pinHash) {
-        unlocked = true; fails = 0;
-        document.getElementById("lockCard").classList.add("hidden");
-        document.getElementById("app").classList.remove("hidden");
-        renderAll();
+        fails = 0;
+        if (document.getElementById("rememberCaja").checked) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify({ exp: now + 8 * 3600 * 1000, hash: state.pinHash }));
+        }
+        enterPanel();
       } else {
         fails++;
         if (fails >= 5) { lockUntil = now + 30000; fails = 0; }
@@ -201,6 +216,7 @@
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
       unlocked = false;
+      localStorage.removeItem(SESSION_KEY);
       document.getElementById("app").classList.add("hidden");
       document.getElementById("lockCard").classList.remove("hidden");
       document.getElementById("pinInp").value = "";
@@ -214,8 +230,7 @@
       const canjeados = state.cupones.filter(c => c.estado === "canjeado").length;
       const tasaCanje = emitidos ? `${((canjeados / emitidos) * 100).toFixed(1)}%` : "0%";
       const tasaActiv = state.metrics.tokensEmitidos
-        ? `${((state.metrics.girosCompletados / state.metrics.tokensEmitidos) * 100).toFixed(1)}%`
-        : "0%";
+        ? `${((state.metrics.girosCompletados / state.metrics.tokensEmitidos) * 100).toFixed(1)}%` : "0%";
 
       const kpis = [
         ["Escaneos QR", state.metrics.escaneosQr],
@@ -238,49 +253,48 @@
       const hoyMap = state.entregasDia[hoy] || {};
       const totMap = {};
       Object.values(state.entregasDia).forEach(dia => {
-        Object.entries(dia || {}).forEach(([slot, cnt]) => {
-          totMap[slot] = (totMap[slot] || 0) + Number(cnt || 0);
-        });
+        Object.entries(dia || {}).forEach(([slot, cnt]) => { totMap[slot] = (totMap[slot] || 0) + Number(cnt || 0); });
       });
       const sumTotal = Object.values(totMap).reduce((a, b) => a + b, 0);
 
       const stb = document.getElementById("slotsStatsTbody"); stb.textContent = "";
+      const tb = document.getElementById("slotsTbody"); tb.textContent = "";
+
       SLOTS_BASE.forEach((b, i) => {
-        const cur = state.slots[i] || { custom: "", usarCustom: false };
-        const titulo = cur.usarCustom && cur.custom.trim() ? cur.custom.trim() : b.base;
+        const genBase = state.generales?.[i]?.base || b.base;
+        const cur = state.slots[i] || { custom: "", fechaFin: "", usarCustom: false };
+        const vigente = !cur.fechaFin || cur.fechaFin >= hoy;
+        const titulo = (cur.usarCustom && cur.custom.trim() && vigente) ? cur.custom.trim() : genBase;
+
         const hoyCnt = Number(hoyMap[b.slot] || 0);
         const totCnt = Number(totMap[b.slot] || 0);
         const pct = sumTotal ? ((totCnt / sumTotal) * 100) : 0;
 
-        const tr = document.createElement("tr");
+        const trS = document.createElement("tr");
         const barWrap = document.createElement("div"); barWrap.className = "bar-wrap";
         const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = `${Math.min(100, pct)}%`;
         barWrap.appendChild(bar);
-
         [b.slot, titulo, hoyCnt, totCnt, `${pct.toFixed(1)}%`, barWrap].forEach(val => {
           const td = document.createElement("td");
           if (val instanceof HTMLElement) td.appendChild(val); else td.textContent = val;
-          tr.appendChild(td);
+          trS.appendChild(td);
         });
-        stb.appendChild(tr);
-      });
+        stb.appendChild(trS);
 
-      const tb = document.getElementById("slotsTbody"); tb.textContent = "";
-      SLOTS_BASE.forEach((b, i) => {
-        const cur = state.slots[i] || { custom: "", usarCustom: false };
-        const tr = document.createElement("tr");
-        const inp = document.createElement("input"); inp.value = cur.custom; inp.placeholder = "Premio propio (opcional)"; inp.maxLength = 40;
+        const trC = document.createElement("tr");
+        const inp = document.createElement("input"); inp.value = cur.custom; inp.placeholder = "Premio propio"; inp.maxLength = 40;
+        const dateInp = document.createElement("input"); dateInp.type = "date"; dateInp.value = cur.fechaFin || "";
         const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = cur.usarCustom;
-        [b.slot, `${b.peso}%`, b.base, inp, chk].forEach(val => {
+        [b.slot, `${b.peso}%`, genBase, inp, dateInp, chk].forEach(val => {
           const td = document.createElement("td");
           if (val instanceof HTMLElement) td.appendChild(val); else td.textContent = val;
-          tr.appendChild(td);
+          trC.appendChild(td);
         });
-        tb.appendChild(tr);
+        tb.appendChild(trC);
       });
 
       const hb = document.getElementById("histTbody"); hb.textContent = "";
-      state.cupones.slice(0, 25).forEach(c => {
+      state.cupones.slice(0, 30).forEach(c => {
         const tr = document.createElement("tr");
         const est = (c.estado === "activo" && c.vence < todayKey()) ? "vencido" : c.estado;
         [c.code, c.titulo, c.vence, est, `$${c.montoCompra || 0}`].forEach(v => {
@@ -324,7 +338,7 @@
       const box = document.getElementById("cupBox");
       if (!cup) { box.textContent = "Cupón inexistente."; return; }
       if (cup.estado === "canjeado") { box.textContent = "Ya fue canjeado."; return; }
-      if (cup.vence < todayKey()) { box.textContent = "Cupón vencido."; return; }
+      if (cup.vence < todayKey()) { box.textContent = "Cupón vencido (5 días hábiles superados)."; return; }
       const monto = Math.max(0, Number(document.getElementById("montoInp").value || 0));
       cup.estado = "canjeado";
       cup.canjeadoEn = new Date().toISOString();
@@ -340,10 +354,11 @@
       state.slots = rows.map((tr, i) => ({
         slot: SLOTS_BASE[i].slot,
         custom: tr.children[3].firstChild.value.trim().slice(0, 40),
-        usarCustom: tr.children[4].firstChild.checked
+        fechaFin: tr.children[4].firstChild.value || "",
+        usarCustom: tr.children[5].firstChild.checked
       }));
       save(); renderAll();
-      document.getElementById("cfgMsg").textContent = "Premios guardados. La ruleta pública ya los usa.";
+      document.getElementById("cfgMsg").textContent = "Premios propios guardados.";
     });
 
     document.getElementById("saveMetaBtn").addEventListener("click", async () => {
@@ -354,6 +369,7 @@
       if (p && p.length >= 4) {
         state.salt = randCode("S_", 8);
         state.pinHash = await sha256(`${state.salt}:${p}`);
+        localStorage.removeItem(SESSION_KEY);
         document.getElementById("nuevoPinInp").value = "";
       }
       save(); renderAll();
@@ -367,6 +383,13 @@
       a.download = `stand-metricas-${todayKey()}.json`;
       a.click();
     });
+
+    (function checkSession() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        if (s && s.exp > Date.now() && state.pinHash && s.hash === state.pinHash) enterPanel();
+      } catch {}
+    })();
   </script>
 </body>
 </html>
