@@ -1,0 +1,115 @@
+{
+  "nombre": "Ruleta del Stand",
+  "salt": "S_TTSLNFPR",
+  "pinHash": "c23bab7787a4fee8cf1793dd662bb995cfab341f8a35cc042135487d4d25cd6c",
+  "slots": [
+    {
+      "slot": 1,
+      "custom": "coca",
+      "usarCustom": true
+    },
+    {
+      "slot": 2,
+      "custom": "",
+      "usarCustom": false
+    },
+    {
+      "slot": 3,
+      "custom": "",
+      "usarCustom": false
+    },
+    {
+      "slot": 4,
+      "custom": "",
+      "usarCustom": false
+    },
+    {
+      "slot": 5,
+      "custom": "",
+      "usarCustom": false
+    },
+    {
+      "slot": 6,
+      "custom": "",
+      "usarCustom": false
+    },
+    {
+      "slot": 7,
+      "custom": "",
+      "usarCustom": false
+    },
+    {
+      "slot": 8,
+      "custom": "",
+      "usarCustom": false
+    }
+  ],
+  "tokens": [
+    {
+      "code": "ST-8SD2T",
+      "used": true,
+      "createdAt": "2026-12-11T01:46:16.022Z",
+      "usedAt": "2026-12-11T01:46:36.303Z"
+    },
+    {
+      "code": "ST-NVUBU",
+      "used": true,
+      "createdAt": "2026-12-11T01:42:11.359Z",
+      "usedAt": "2026-12-11T01:43:24.007Z"
+    },
+    {
+      "code": "ST-Z5R7N",
+      "used": true,
+      "createdAt": "2026-12-11T01:41:00.951Z",
+      "usedAt": "2026-12-11T01:41:56.607Z"
+    },
+    {
+      "code": "ST-W69LG",
+      "used": false,
+      "createdAt": "2026-12-11T01:39:23.582Z",
+      "usedAt": null
+    },
+    {
+      "code": "ST-M7D5R",
+      "used": false,
+      "createdAt": "2026-12-11T01:39:22.879Z",
+      "usedAt": null
+    },
+    {
+      "code": "ST-D92AT",
+      "used": false,
+      "createdAt": "2026-12-11T01:38:57.447Z",
+      "usedAt": null
+    }
+  ],
+  "cupones": [
+    {
+      "code": "PRM-YRRUJM",
+      "slot": 5,
+      "titulo": "Extra / agregado gratis",
+      "minCompra": 4000,
+      "vence": "2026-12-26",
+      "ref": "andy",
+      "estado": "activo",
+      "fecha": "2026-12-11",
+      "canjeadoEn": null,
+      "montoCompra": 0
+    }
+  ],
+  "puntos": {
+    "CLI-4QEM9": 50,
+    "andy": 50
+  },
+  "entregasDia": {
+    "2026-12-11": {
+      "1": 2,
+      "5": 1
+    }
+  },
+  "metrics": {
+    "escaneosQr": 0,
+    "tokensEmitidos": 6,
+    "girosCompletados": 3,
+    "montoCanjeTotal": 0
+  }
+}
