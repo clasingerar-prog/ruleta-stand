@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Promos Generales (Base)</title>
+  <style>
+    :root { --bg:#0f1115; --panel:#171a21; --panel-2:#202530; --text:#f3f5f8; --muted:#9aa4b2; --accent:#22c55e; --border:#2c3342; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+    .wrap { max-width:920px; margin:0 auto; display:grid; gap:16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    input, select, button { font:inherit; border-radius:10px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:9px 10px; }
+    button { cursor:pointer; font-weight:700; }
+    button.primary { background:var(--accent); color:#07140c; border-color:transparent; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { border-bottom:1px solid var(--border); padding:8px 6px; text-align:left; }
+    .muted { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card row" style="justify-content:space-between;">
+      <div>
+        <strong>Mini Panel de Promociones Generales</strong>
+        <div class="muted">Afecta la base de los 8 slots sin cambiar frecuencias.</div>
+      </div>
+      <a href="./panel.html" style="color:#38bdf8;">Volver al panel del stand</a>
+    </header>
+    <section class="card">
+      <div style="overflow:auto;">
+        <table>
+          <thead><tr><th>Slot</th><th>Freq.</th><th>Texto base</th><th>Tipo</th><th>Valor</th><th>Mín. compra</th></tr></thead>
+          <tbody id="genTbody"></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="saveGenBtn" class="primary">Guardar promociones generales</button>
+        <span class="muted" id="msg"></span>
+      </div>
+    </section>
+  </div>
+  <script>
+    const STORAGE_KEY = "stand_ruleta_v3";
+    const DEFAULTS = [
+      { slot:1, peso:25, base:"+50 Puntos", tipo:"puntos", valor:50, minCompra:0, topeDia:999 },
+      { slot:2, peso:25, base:"10% OFF próxima compra", tipo:"porcentaje", valor:10, minCompra:5000, topeDia:999 },
+      { slot:3, peso:15, base:"+100 Puntos", tipo:"puntos", valor:100, minCompra:0, topeDia:999 },
+      { slot:4, peso:12, base:"15% OFF próxima compra", tipo:"porcentaje", valor:15, minCompra:8000, topeDia:40 },
+      { slot:5, peso:10, base:"Extra / agregado gratis", tipo:"extra", valor:1, minCompra:4000, topeDia:30 },
+      { slot:6, peso:6,  base:"2x1 en ítem selecto", tipo:"dos_por_uno", valor:1, minCompra:6000, topeDia:15 },
+      { slot:7, peso:5,  base:"$2000 en próxima compra", tipo:"monto", valor:2000, minCompra:10000, topeDia:10 },
+      { slot:8, peso:2,  base:"Premio estrella", tipo:"estrella", valor:25, minCompra:12000, topeDia:3 }
+    ];
+    function load() {
+      let p = {}; try { p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
+      p.generales = Array.isArray(p.generales) && p.generales.length === 8 ? p.generales : structuredClone(DEFAULTS);
+      return p;
+    }
+    const state = load();
+    const tb = document.getElementById("genTbody");
+    DEFAULTS.forEach((d, i) => {
+      const g = state.generales[i] || d;
+      const tr = document.createElement("tr");
+      const baseInp = document.createElement("input"); baseInp.value = g.base; baseInp.maxLength = 40;
+      const sel = document.createElement("select");
+      ["puntos","porcentaje","monto","extra","dos_por_uno","estrella"].forEach(t => {
+        const o = document.createElement("option"); o.value = t; o.textContent = t;
+        if (t === g.tipo) o.selected = true; sel.appendChild(o);
+      });
+      const valInp = document.createElement("input"); valInp.type = "number"; valInp.value = g.valor; valInp.style.width = "85px";
+      const minInp = document.createElement("input"); minInp.type = "number"; minInp.value = g.minCompra; minInp.style.width = "100px";
+      [d.slot, `${d.peso}%`, baseInp, sel, valInp, minInp].forEach(v => {
+        const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    document.getElementById("saveGenBtn").addEventListener("click", () => {
+      const rows = [...document.querySelectorAll("#genTbody tr")];
+      state.generales = rows.map((tr, i) => ({
+        slot: DEFAULTS[i].slot,
+        peso: DEFAULTS[i].peso,
+        topeDia: DEFAULTS[i].topeDia,
+        base: tr.children[2].firstChild.value.trim().slice(0, 40) || DEFAULTS[i].base,
+        tipo: tr.children[3].firstChild.value,
+        valor: Math.max(0, Number(tr.children[4].firstChild.value || 0)),
+        minCompra: Math.max(0, Number(tr.children[5].firstChild.value || 0))
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById("msg").textContent = "Promociones generales guardadas.";
+    });
+  </script>
+</body>
+</html>
