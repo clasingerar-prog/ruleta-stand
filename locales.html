@@ -3,37 +3,50 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Locales de Prueba - Ruleta</title>
+  <title>Locales - Ruleta Multi-Local</title>
   <style>
-    :root { --bg:#0f1115; --panel:#171a21; --panel-2:#202530; --text:#f3f5f8; --muted:#9aa4b2; --accent:#22c55e; --accent-2:#38bdf8; --border:#2c3342; }
+    :root { --bg:#0b0e14; --panel:#131822; --panel-2:#1b2230; --text:#f8fafc; --muted:#94a3b8; --accent:#22c55e; --accent-2:#38bdf8; --border:#2a3446; }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
-    .wrap { max-width:920px; margin:0 auto; display:grid; gap:16px; }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
+    .wrap { max-width:980px; margin:0 auto; display:grid; gap:14px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:16px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    input, button { font:inherit; border-radius:10px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:10px 12px; }
+    .row > * { flex:1 1 auto; }
+    input, button { font:inherit; border-radius:12px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:11px 13px; min-height:46px; }
     button { cursor:pointer; font-weight:700; }
-    button.primary { background:var(--accent); color:#07140c; border-color:transparent; }
-    .local-item { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; padding:12px; border-radius:12px; background:var(--panel-2); border:1px solid var(--border); margin-top:10px; }
-    a { color:#38bdf8; text-decoration:none; font-weight:700; }
+    button.primary { background:var(--accent); color:#052e16; border-color:transparent; }
+    .local-item { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; padding:12px 14px; border-radius:14px; background:var(--panel-2); border:1px solid var(--border); margin-top:10px; }
+    a { color:var(--accent-2); text-decoration:none; font-weight:700; }
     .muted { color:var(--muted); font-size:13px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header class="card">
-      <h2 style="margin:0;">Prueba Multi-Local (Aislamiento por <code>?local=</code>)</h2>
-      <p class="muted">Cada local guarda su propio <code>localStorage</code>, tokens, métricas, PIN y premios.</p>
+    <header class="card row" style="justify-content:space-between;">
+      <div>
+        <h2 style="margin:0;">Registro de Locales (Aislamiento por <code>?local=</code>)</h2>
+        <div class="muted">Cada local mantiene su propio espacio de tokens, métricas, PIN y premios propios.</div>
+      </div>
+      <div class="row" style="flex:0 0 auto;">
+        <a href="./panel.html">Panel Maestro</a>
+        <a href="./generales.html">Generales</a>
+      </div>
     </header>
 
     <section class="card">
-      <h3 style="margin-top:0;">Agregar local rápido (solo en este navegador)</h3>
-      <div class="row">
-        <input id="rubro" placeholder="Rubro (KIO)" maxlength="5" style="max-width:110px;" />
-        <input id="num" placeholder="N° (020)" maxlength="6" style="max-width:110px;" />
+      <h3 style="margin:0 0 10px;">Agregar o actualizar local</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="rubro" placeholder="Rubro (KIO)" maxlength="5" style="max-width:120px;" />
+        <input id="num" placeholder="N° (020)" maxlength="8" style="max-width:120px;" />
         <input id="nombre" placeholder="Nombre del local" />
-        <button id="addBtn" class="primary">Crear local</button>
+        <input id="cp" placeholder="CP (4 dígitos)" inputmode="numeric" maxlength="4" style="max-width:130px;" />
       </div>
+      <div class="row">
+        <input id="direccion" placeholder="Dirección (calle y altura)" maxlength="80" />
+        <input id="telefono" placeholder="Teléfono / WhatsApp" maxlength="25" style="max-width:220px;" />
+        <button id="addBtn" class="primary">Guardar local</button>
+      </div>
+      <div class="muted" id="msg" style="margin-top:8px;"></div>
       <div id="list"></div>
     </section>
   </div>
@@ -42,25 +55,43 @@
     const EXTRA_KEY = "stand_locales_extra_v1";
     let locales = [];
 
-    function loadExtra() {
-      try { return JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch { return []; }
+    function normCp(v) { return String(v || "").replace(/\D/g, "").slice(0, 4); }
+    function loadExtra() { try { return JSON.parse(localStorage.getItem(EXTRA_KEY) || "[]"); } catch { return []; } }
+
+    function syncLocalStateMeta(loc) {
+      const key = `stand_ruleta_v3_${loc.slug}`;
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
+      st.nombre = loc.nombre;
+      st.cp = loc.cp || "";
+      st.direccion = loc.direccion || "";
+      st.telefono = loc.telefono || "";
+      localStorage.setItem(key, JSON.stringify(st));
     }
 
     function render() {
       const box = document.getElementById("list");
       box.textContent = "";
       locales.forEach(loc => {
-        const slug = `${loc.rubro}-${loc.numLocal}`.toUpperCase();
+        const slug = String(loc.slug || `${loc.rubro}-${loc.numLocal}`).toUpperCase();
         const qrUrl = `./index.html?qr=1&local=${encodeURIComponent(slug)}`;
         const panelUrl = `./panel.html?local=${encodeURIComponent(slug)}`;
+        const metaParts = [
+          slug,
+          loc.cp ? `CP ${loc.cp}` : null,
+          loc.direccion || null,
+          loc.telefono || null
+        ].filter(Boolean).join(" · ");
+
         const div = document.createElement("div");
         div.className = "local-item";
         div.innerHTML = `
           <div>
-            <strong>${loc.nombre}</strong> <span class="muted">(${slug})</span>
+            <strong>${loc.nombre}</strong>
+            <div class="muted">${metaParts}</div>
             <div class="muted">Clave aislada: <code>stand_ruleta_v3_${slug}</code></div>
           </div>
-          <div class="row">
+          <div class="row" style="flex:0 0 auto;">
             <a href="${qrUrl}" target="_blank" rel="noopener">Abrir QR</a>
             <a href="${panelUrl}" target="_blank" rel="noopener">Abrir Panel</a>
           </div>
@@ -69,26 +100,41 @@
       });
     }
 
-    document.getElementById("addBtn").addEventListener("click", () => {
-      const rubro = document.getElementById("rubro").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5) || "LOC";
-      const numLocal = document.getElementById("num").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || String(Math.floor(100 + Math.random() * 899));
-      const nombre = document.getElementById("nombre").value.trim().slice(0, 40) || `Local ${rubro}-${numLocal}`;
-      const slug = `${rubro}-${numLocal}`;
-      const extra = loadExtra().filter(x => `${x.rubro}-${x.numLocal}` !== slug);
-      extra.unshift({ slug, rubro, numLocal, nombre });
-      localStorage.setItem(EXTRA_KEY, JSON.stringify(extra));
-      locales = mergeLocales(locales, extra);
-      render();
-    });
-
     function mergeLocales(base, extra) {
       const map = new Map();
       [...extra, ...base].forEach(l => {
-        const slug = (l.slug || `${l.rubro}-${l.numLocal}`).toUpperCase();
-        map.set(slug, { ...l, slug });
+        const slug = String(l.slug || `${l.rubro}-${l.numLocal}`).toUpperCase();
+        map.set(slug, {
+          slug,
+          rubro: (l.rubro || slug.split("-")[0] || "STD").toUpperCase(),
+          numLocal: (l.numLocal || slug.split("-").slice(1).join("-") || "001").toUpperCase(),
+          nombre: l.nombre || `Local ${slug}`,
+          cp: normCp(l.cp),
+          direccion: String(l.direccion || "").trim().slice(0, 80),
+          telefono: String(l.telefono || "").trim().slice(0, 25)
+        });
       });
       return [...map.values()];
     }
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      const rubro = document.getElementById("rubro").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5) || "LOC";
+      const numLocal = document.getElementById("num").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || String(Math.floor(100 + Math.random() * 899));
+      const slug = `${rubro}-${numLocal}`;
+      const nombre = document.getElementById("nombre").value.trim().slice(0, 40) || `Local ${slug}`;
+      const cp = normCp(document.getElementById("cp").value);
+      const direccion = document.getElementById("direccion").value.trim().slice(0, 80);
+      const telefono = document.getElementById("telefono").value.trim().slice(0, 25);
+
+      const nuevo = { slug, rubro, numLocal, nombre, cp, direccion, telefono };
+      const extra = loadExtra().filter(x => String(x.slug || `${x.rubro}-${x.numLocal}`).toUpperCase() !== slug);
+      extra.unshift(nuevo);
+      localStorage.setItem(EXTRA_KEY, JSON.stringify(extra));
+      syncLocalStateMeta(nuevo);
+      locales = mergeLocales(locales, extra);
+      render();
+      document.getElementById("msg").textContent = `Local ${slug} guardado.`;
+    });
 
     (async function init() {
       let base = [];
@@ -97,6 +143,7 @@
         if (res.ok) base = (await res.json()).locales || [];
       } catch {}
       locales = mergeLocales(base, loadExtra());
+      locales.forEach(syncLocalStateMeta);
       render();
     })();
   </script>
