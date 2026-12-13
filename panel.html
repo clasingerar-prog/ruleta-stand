@@ -5,21 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Panel Administrativo / Local</title>
   <style>
-    :root {
-      --bg:#0b0e14; --panel:#131822; --panel-2:#1b2230; --text:#f8fafc;
-      --muted:#94a3b8; --accent:#22c55e; --accent-2:#38bdf8; --warn:#facc15; --border:#2a3446;
-    }
+    :root { --bg:#0b0e14; --panel:#131822; --panel-2:#1b2230; --text:#f8fafc; --muted:#94a3b8; --accent:#22c55e; --accent-2:#38bdf8; --warn:#facc15; --border:#2a3446; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
-    .wrap { max-width:1080px; margin:0 auto; display:grid; gap:14px; }
+    .wrap { max-width:1120px; margin:0 auto; display:grid; gap:14px; }
     .card { background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:16px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .row > * { flex:1 1 auto; }
-    input, button {
-      font:inherit; border-radius:12px; border:1px solid var(--border);
-      background:var(--panel-2); color:var(--text); padding:11px 13px; min-height:46px;
-    }
+    input, select, button { font:inherit; border-radius:12px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:11px 13px; min-height:46px; }
     button { cursor:pointer; font-weight:700; }
     button.primary { background:var(--accent); color:#052e16; border-color:transparent; }
     button.secondary { background:var(--accent-2); color:#082f49; border-color:transparent; }
@@ -31,6 +25,8 @@
     .kpi strong { font-size:20px; display:block; margin-top:2px; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
     th, td { border-bottom:1px solid var(--border); padding:9px 6px; text-align:left; }
+    tr.clickable { cursor:pointer; }
+    tr.clickable:hover { background:rgba(56,189,248,.08); }
     .bar-wrap { width:100px; height:8px; background:#0b0e14; border-radius:999px; overflow:hidden; }
     .bar { height:100%; background:var(--accent-2); }
     a { color:var(--accent-2); text-decoration:none; font-weight:700; }
@@ -41,12 +37,11 @@
 <body>
   <div class="wrap">
     <section class="card" id="lockCard">
-      <h2 style="margin:0 0 6px;" id="lockTitle">Acceso Administrativo</h2>
-      <p class="muted">PIN inicial: <code>1234</code>.</p>
-      <div class="row" style="max-width:420px;">
-        <input id="pinInp" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" />
-        <button id="loginBtn" class="primary">Entrar</button>
-      </div>
+      <h2 style="margin:0 0 8px;" id="lockTitle">Acceso Administrativo</h2>
+      <form id="loginForm" class="row" style="max-width:420px;">
+        <input id="pinInp" type="password" placeholder="Contraseña / PIN" autocomplete="current-password" />
+        <button type="submit" class="primary">Entrar</button>
+      </form>
       <label class="muted" style="display:inline-flex; gap:6px; align-items:center; margin-top:10px;">
         <input id="rememberCaja" type="checkbox" /> Recordar sesión (8 hs)
       </label>
@@ -59,27 +54,59 @@
           <strong id="panelTitle" style="font-size:18px;">Panel</strong>
           <div class="muted" id="navLinks"></div>
         </div>
-        <button id="logoutBtn">Bloquear</button>
+        <button id="logoutBtn" type="button">Bloquear</button>
       </header>
 
-      <!-- MODO MAESTRO (sin ?local=) -->
+      <!-- MODO MAESTRO -->
       <section id="masterView" class="hidden" style="display:grid; gap:14px;">
         <div class="kpis" id="masterKpis"></div>
+
         <div class="card">
           <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-            <h3 style="margin:0;">Locales registrados y métricas</h3>
-            <input id="searchLocal" placeholder="Buscar local por nombre o slug..." style="max-width:280px;" />
+            <h3 style="margin:0;">Locales registrados (clic en el nombre para ver detalle)</h3>
+            <div class="row" style="flex:0 0 auto;">
+              <input id="searchLocal" placeholder="Buscar nombre o slug..." style="max-width:220px;" />
+              <select id="filterRubro" style="max-width:140px;"><option value="">Todos los rubros</option></select>
+              <input id="filterCp" placeholder="CP (4 dígitos)" maxlength="4" style="max-width:130px;" />
+            </div>
           </div>
           <div style="overflow:auto;">
             <table>
-              <thead><tr><th>Slug</th><th>Nombre</th><th>Escaneos</th><th>Tokens</th><th>Giros</th><th>Canjes</th><th>Panel</th></tr></thead>
+              <thead><tr><th>Slug</th><th>Nombre</th><th>CP</th><th>Escaneos</th><th>Tokens</th><th>Giros</th><th>Canjes</th><th>Panel</th></tr></thead>
               <tbody id="masterTbody"></tbody>
             </table>
           </div>
         </div>
+
+        <div class="card hidden" id="inspectCard">
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;" id="inspectTitle">Detalle de local</h3>
+              <div class="muted" id="inspectMeta"></div>
+            </div>
+            <div class="row" style="flex:0 0 auto;">
+              <input id="resetPinInp" type="password" placeholder="Nuevo PIN para el local" style="max-width:220px;" />
+              <button id="resetPinBtn" class="secondary" type="button">Cambiar PIN local</button>
+            </div>
+          </div>
+          <div class="kpis" id="inspectKpis" style="margin-bottom:12px;"></div>
+          <div style="overflow:auto;">
+            <table>
+              <thead><tr><th>Slot</th><th>Activo</th><th>Hoy</th><th>Total</th><th>%</th><th>Barra</th></tr></thead>
+              <tbody id="inspectSlotsTbody"></tbody>
+            </table>
+          </div>
+          <div class="muted" id="inspectMsg" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card row">
+          <input id="newMasterPin" type="password" placeholder="Nueva contraseña de administrador" style="max-width:300px;" />
+          <button id="saveMasterPinBtn" type="button">Actualizar contraseña admin</button>
+          <span class="muted" id="masterMsg"></span>
+        </div>
       </section>
 
-      <!-- MODO LOCAL (con ?local=SLUG) -->
+      <!-- MODO LOCAL -->
       <section id="localView" class="hidden" style="display:grid; gap:14px;">
         <div class="kpis" id="kpiGrid"></div>
         <div class="grid">
@@ -99,8 +126,8 @@
               <input id="montoInp" type="number" placeholder="Monto compra" min="0" />
             </div>
             <div class="row" style="margin-top:8px;">
-              <button id="checkBtn">Verificar</button>
-              <button id="redeemBtn" class="secondary">Marcar canjeado</button>
+              <button id="checkBtn" type="button">Verificar</button>
+              <button id="redeemBtn" class="secondary" type="button">Marcar canjeado</button>
             </div>
             <div class="box" id="cupBox"><span class="muted">Validá un cupón.</span></div>
           </div>
@@ -112,7 +139,7 @@
             <input id="ptsAliasInp" placeholder="Alias o dev-..." maxlength="32" />
             <input id="ptsCostoInp" type="number" placeholder="Puntos" min="1" />
             <input id="ptsItemInp" placeholder="Premio (ej. Gaseosa)" maxlength="40" />
-            <button id="ptsRedeemBtn" class="primary">Canjear</button>
+            <button id="ptsRedeemBtn" class="primary" type="button">Canjear</button>
           </div>
           <div class="box" id="ptsRedeemBox"><span class="muted">Descuenta los puntos activos más antiguos.</span></div>
         </div>
@@ -122,7 +149,7 @@
           <div class="row" style="margin-bottom:10px;">
             <input id="nombreInp" placeholder="Nombre del local" />
             <input id="nuevoPinInp" type="password" placeholder="Nuevo PIN (opcional)" style="max-width:200px;" />
-            <button id="saveMetaBtn" class="secondary">Guardar datos</button>
+            <button id="saveMetaBtn" class="secondary" type="button">Guardar datos</button>
           </div>
           <div style="overflow:auto;">
             <table>
@@ -131,8 +158,8 @@
             </table>
           </div>
           <div class="row" style="margin-top:12px;">
-            <button id="saveSlotsBtn" class="primary">Guardar premios</button>
-            <button id="exportBtn">Exportar JSON</button>
+            <button id="saveSlotsBtn" class="primary" type="button">Guardar premios</button>
+            <button id="exportBtn" type="button">Exportar JSON</button>
           </div>
           <div class="muted" id="cfgMsg" style="margin-top:8px;"></div>
         </div>
@@ -164,6 +191,7 @@
     const GEN_KEY = "stand_generales_v1";
     const NET_KEY = "stand_red_puntos_v1";
     const EXTRA_LOCALES_KEY = "stand_locales_extra_v1";
+    const ADMIN_AUTH_KEY = "stand_admin_auth_v1";
     const qp = new URLSearchParams(location.search);
     const hasLocalParam = Boolean((qp.get("local") || "").trim());
 
@@ -177,14 +205,10 @@
     const SESSION_KEY = `stand_caja_session_v1_${LOCAL_SLUG}`;
 
     const SLOTS_BASE = [
-      { slot:1, peso:25, base:"+50 Puntos" },
-      { slot:2, peso:25, base:"10% OFF próxima compra" },
-      { slot:3, peso:15, base:"+100 Puntos" },
-      { slot:4, peso:12, base:"15% OFF próxima compra" },
-      { slot:5, peso:10, base:"Extra / agregado gratis" },
-      { slot:6, peso:6,  base:"2x1 en ítem selecto" },
-      { slot:7, peso:5,  base:"$2000 en próxima compra" },
-      { slot:8, peso:2,  base:"Premio estrella" }
+      { slot:1, peso:25, base:"+50 Puntos" }, { slot:2, peso:25, base:"10% OFF próxima compra" },
+      { slot:3, peso:15, base:"+100 Puntos" }, { slot:4, peso:12, base:"15% OFF próxima compra" },
+      { slot:5, peso:10, base:"Extra / agregado gratis" }, { slot:6, peso:6,  base:"2x1 en ítem selecto" },
+      { slot:7, peso:5,  base:"$2000 en próxima compra" }, { slot:8, peso:2,  base:"Premio estrella" }
     ];
 
     async function sha256(txt) {
@@ -193,19 +217,14 @@
     }
     function randCode(prefix, len = 4) {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const arr = crypto.getRandomValues(new Uint8Array(len));
-      return prefix + [...arr].map(n => chars[n % chars.length]).join("");
+      return prefix + [...crypto.getRandomValues(new Uint8Array(len))].map(n => chars[n % chars.length]).join("");
     }
     function todayKey() { return new Date().toISOString().slice(0, 10); }
     function daysAgoKey(days) { return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10); }
 
-    function loadGenerales() {
-      try { const g = JSON.parse(localStorage.getItem(GEN_KEY) || "null"); if (Array.isArray(g) && g.length === 8) return g; } catch {}
-      return SLOTS_BASE.map(s => ({ ...s, editable: true }));
-    }
+    function loadGenerales() { try { const g = JSON.parse(localStorage.getItem(GEN_KEY) || "null"); if (Array.isArray(g) && g.length === 8) return g; } catch {} return SLOTS_BASE.map(s => ({ ...s, editable: true })); }
     function loadNetworkPoints() {
-      const cutoff = daysAgoKey(60);
-      let net = { lotes: [], canjes: [] };
+      const cutoff = daysAgoKey(60); let net = { lotes: [], canjes: [] };
       try { net = JSON.parse(localStorage.getItem(NET_KEY) || '{"lotes":[],"canjes":[]}'); } catch {}
       net.lotes = (Array.isArray(net.lotes) ? net.lotes : []).filter(l => (l.venceEn || "2099-12-31") >= cutoff);
       net.canjes = Array.isArray(net.canjes) ? net.canjes : [];
@@ -215,25 +234,22 @@
       let p = {}; try { p = JSON.parse(localStorage.getItem(`stand_ruleta_v3_${slug}`) || "{}"); } catch {}
       return {
         nombre: p.nombre || (slug === "MASTER" ? "Panel Maestro" : `Local ${slug}`),
+        cp: String(p.cp || "").replace(/\D/g, "").slice(0, 4),
+        direccion: p.direccion || "", telefono: p.telefono || "",
         salt: p.salt || "", pinHash: p.pinHash || "",
-        slots: SLOTS_BASE.map((b, i) => ({
-          slot: b.slot, custom: p.slots?.[i]?.custom || "",
-          fechaFin: p.slots?.[i]?.fechaFin || "", usarCustom: Boolean(p.slots?.[i]?.usarCustom)
-        })),
+        slots: SLOTS_BASE.map((b, i) => ({ slot:b.slot, custom:p.slots?.[i]?.custom||"", fechaFin:p.slots?.[i]?.fechaFin||"", usarCustom:Boolean(p.slots?.[i]?.usarCustom) })),
         tokens: Array.isArray(p.tokens) ? p.tokens : [],
         cupones: Array.isArray(p.cupones) ? p.cupones : [],
         entregasDia: p.entregasDia && typeof p.entregasDia === "object" ? p.entregasDia : {},
         metrics: {
-          escaneosQr: Number(p.metrics?.escaneosQr || 0),
-          tokensEmitidos: Number(p.metrics?.tokensEmitidos || 0),
-          girosCompletados: Number(p.metrics?.girosCompletados || 0),
-          montoCanjeTotal: Number(p.metrics?.montoCanjeTotal || 0)
+          escaneosQr: Number(p.metrics?.escaneosQr || 0), tokensEmitidos: Number(p.metrics?.tokensEmitidos || 0),
+          girosCompletados: Number(p.metrics?.girosCompletados || 0), montoCanjeTotal: Number(p.metrics?.montoCanjeTotal || 0)
         }
       };
     }
 
     let state = loadState();
-    let unlocked = false, fails = 0, lockUntil = 0;
+    let unlocked = false, fails = 0, lockUntil = 0, inspectedSlug = "";
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     document.getElementById("lockTitle").textContent = hasLocalParam ? `Panel Local — ${LOCAL_SLUG}` : "Panel Maestro Administrativo";
@@ -242,35 +258,39 @@
       unlocked = true;
       document.getElementById("lockCard").classList.add("hidden");
       document.getElementById("app").classList.remove("hidden");
-      const nav = document.getElementById("navLinks");
-      nav.innerHTML = hasLocalParam
+      document.getElementById("navLinks").innerHTML = hasLocalParam
         ? `<a href="./panel.html">Panel Maestro</a> · <a href="./locales.html">Locales</a> · <a href="./generales.html">Generales</a> · <a href="./index.html?qr=1&local=${encodeURIComponent(LOCAL_SLUG)}">QR Cliente</a>`
         : `<a href="./locales.html">Administrar Locales</a> · <a href="./generales.html">Promos Generales</a>`;
-      if (hasLocalParam) {
-        document.getElementById("localView").classList.remove("hidden");
-        renderLocal();
-      } else {
-        document.getElementById("masterView").classList.remove("hidden");
-        renderMaster();
-      }
+      if (hasLocalParam) { document.getElementById("localView").classList.remove("hidden"); renderLocal(); }
+      else { document.getElementById("masterView").classList.remove("hidden"); renderMaster(); }
     }
 
-    document.getElementById("loginBtn").addEventListener("click", async () => {
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
       const now = Date.now();
       if (now < lockUntil) { document.getElementById("lockMsg").textContent = `Esperá ${Math.ceil((lockUntil - now)/1000)}s.`; return; }
-      state = loadState();
-      if (!state.salt || !state.pinHash) { state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:1234`); save(); }
       const pin = document.getElementById("pinInp").value;
-      if (await sha256(`${state.salt}:${pin}`) === state.pinHash) {
-        fails = 0;
-        if (document.getElementById("rememberCaja").checked) {
-          localStorage.setItem(SESSION_KEY, JSON.stringify({ exp: now + 8*3600*1000, hash: state.pinHash }));
+      if (!pin) return;
+
+      if (!hasLocalParam) {
+        let auth = null; try { auth = JSON.parse(localStorage.getItem(ADMIN_AUTH_KEY) || "null"); } catch {}
+        if (!auth) { const salt = randCode("A_", 8); auth = { salt, hash: await sha256(`${salt}:${pin}`) }; localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(auth)); }
+        if (await sha256(`${auth.salt}:${pin}`) === auth.hash) {
+          fails = 0;
+          if (document.getElementById("rememberCaja").checked) localStorage.setItem(SESSION_KEY, JSON.stringify({ exp: now + 8*3600*1000, hash: auth.hash }));
+          return enterPanel();
         }
-        enterPanel();
       } else {
-        fails++; if (fails >= 5) { lockUntil = now + 30000; fails = 0; }
-        document.getElementById("lockMsg").textContent = "PIN incorrecto.";
+        state = loadState();
+        if (!state.salt || !state.pinHash) { state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:${pin}`); save(); }
+        if (await sha256(`${state.salt}:${pin}`) === state.pinHash) {
+          fails = 0;
+          if (document.getElementById("rememberCaja").checked) localStorage.setItem(SESSION_KEY, JSON.stringify({ exp: now + 8*3600*1000, hash: state.pinHash }));
+          return enterPanel();
+        }
       }
+      fails++; if (fails >= 5) { lockUntil = now + 30000; fails = 0; }
+      document.getElementById("lockMsg").textContent = "Contraseña incorrecta.";
     });
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
@@ -282,95 +302,164 @@
       const slugs = new Set();
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith("stand_ruleta_v3_") && k !== "stand_ruleta_v3_MASTER") {
-          slugs.add(k.replace("stand_ruleta_v3_", ""));
-        }
+        if (k && k.startsWith("stand_ruleta_v3_") && k !== "stand_ruleta_v3_MASTER") slugs.add(k.replace("stand_ruleta_v3_", ""));
       }
-      try {
-        (JSON.parse(localStorage.getItem(EXTRA_LOCALES_KEY) || "[]") || []).forEach(x => {
-          if (x.slug) slugs.add(String(x.slug).toUpperCase());
-        });
-      } catch {}
+      try { (JSON.parse(localStorage.getItem(EXTRA_LOCALES_KEY) || "[]") || []).forEach(x => { if (x.slug) slugs.add(String(x.slug).toUpperCase()); }); } catch {}
       return [...slugs];
     }
 
     function renderMaster() {
       const slugs = collectAllLocalSlugs();
       const net = loadNetworkPoints();
-      let esc = 0, tok = 0, gir = 0, can = 0, venta = 0;
+      const rubros = new Set();
+      let esc = 0, tok = 0, gir = 0, can = 0, emit = 0, venta = 0;
+
       const rows = slugs.map(slug => {
         const st = loadState(slug);
+        const rubro = slug.split("-")[0] || "";
+        if (rubro) rubros.add(rubro);
         const c = st.cupones.filter(x => x.estado === "canjeado").length;
+        emit += st.cupones.length;
         esc += st.metrics.escaneosQr; tok += st.metrics.tokensEmitidos;
         gir += st.metrics.girosCompletados; can += c; venta += st.metrics.montoCanjeTotal;
-        return { slug, nombre: st.nombre, esc: st.metrics.escaneosQr, tok: st.metrics.tokensEmitidos, gir: st.metrics.girosCompletados, can: c };
+        return { slug, rubro, cp: st.cp, nombre: st.nombre, esc: st.metrics.escaneosQr, tok: st.metrics.tokensEmitidos, gir: st.metrics.girosCompletados, can: c };
       });
+
+      const sel = document.getElementById("filterRubro");
+      const curRubro = sel.value;
+      sel.innerHTML = `<option value="">Todos los rubros</option>` + [...rubros].sort().map(r => `<option value="${r}">${r}</option>`).join("");
+      sel.value = curRubro;
+
+      const act = tok ? `${((gir/tok)*100).toFixed(1)}%` : "0%";
+      const tc = emit ? `${((can/emit)*100).toFixed(1)}%` : "0%";
       const kpis = [
-        ["Locales", slugs.length], ["Escaneos", esc], ["Tokens", tok],
-        ["Giros", gir], ["Canjes cupón", can], ["Canjes pts", net.canjes.length], ["Venta canje", `$${venta}`]
+        ["Locales", slugs.length], ["Escaneos", esc], ["Tokens", tok], ["Giros", gir],
+        ["Activación", act], ["Canjes cupón", can], ["Tasa canje", tc], ["Canjes pts", net.canjes.length], ["Venta canje", `$${venta}`]
       ];
       const kg = document.getElementById("masterKpis"); kg.textContent = "";
       kpis.forEach(([l, v]) => { const d = document.createElement("div"); d.className="kpi"; d.innerHTML=`<span class="muted"></span><strong></strong>`; d.children[0].textContent=l; d.children[1].textContent=v; kg.appendChild(d); });
 
       const q = (document.getElementById("searchLocal").value || "").trim().toLowerCase();
+      const cpQ = (document.getElementById("filterCp").value || "").trim();
+      const rQ = sel.value;
+
       const tb = document.getElementById("masterTbody"); tb.textContent = "";
-      rows.filter(r => !q || r.slug.toLowerCase().includes(q) || r.nombre.toLowerCase().includes(q)).forEach(r => {
-        const tr = document.createElement("tr");
-        [r.slug, r.nombre, r.esc, r.tok, r.gir, r.can].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-        const tdA = document.createElement("td"); tdA.innerHTML = `<a href="./panel.html?local=${encodeURIComponent(r.slug)}">Abrir</a>`;
-        tr.appendChild(tdA); tb.appendChild(tr);
+      rows.filter(r => (!q || r.slug.toLowerCase().includes(q) || r.nombre.toLowerCase().includes(q))
+        && (!rQ || r.rubro === rQ)
+        && (!cpQ || (r.cp || "").startsWith(cpQ))).forEach(r => {
+        const tr = document.createElement("tr"); tr.className = "clickable";
+        [r.slug, r.nombre, r.cp || "-", r.esc, r.tok, r.gir, r.can].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+        const tdA = document.createElement("td"); tdA.innerHTML = `<a href="./panel.html?local=${encodeURIComponent(r.slug)}" onclick="event.stopPropagation()">Abrir</a>`;
+        tr.appendChild(tdA);
+        tr.addEventListener("click", () => inspectLocal(r.slug));
+        tb.appendChild(tr);
       });
     }
-    document.getElementById("searchLocal").addEventListener("input", renderMaster);
 
-    function renderLocal() {
+    function inspectLocal(slug) {
+      inspectedSlug = slug;
+      const st = loadState(slug);
       const generales = loadGenerales();
       const net = loadNetworkPoints();
-      document.getElementById("panelTitle").textContent = `Panel Local — ${state.nombre} (${LOCAL_SLUG})`;
-      document.getElementById("nombreInp").value = state.nombre;
-
-      const canjeados = state.cupones.filter(c => c.estado === "canjeado").length;
-      const kpis = [
-        ["Escaneos", state.metrics.escaneosQr], ["Tokens", state.metrics.tokensEmitidos],
-        ["Giros", state.metrics.girosCompletados], ["Canjes", canjeados],
-        ["Canjes pts red", net.canjes.filter(c => c.local === LOCAL_SLUG).length],
-        ["Venta canje", `$${state.metrics.montoCanjeTotal}`]
-      ];
-      const kg = document.getElementById("kpiGrid"); kg.textContent = "";
-      kpis.forEach(([l, v]) => { const d = document.createElement("div"); d.className="kpi"; d.innerHTML=`<span class="muted"></span><strong></strong>`; d.children[0].textContent=l; d.children[1].textContent=v; kg.appendChild(d); });
-
       const hoy = todayKey();
-      const hoyMap = state.entregasDia[hoy] || {};
+      const can = st.cupones.filter(c => c.estado === "canjeado").length;
+      const act = st.metrics.tokensEmitidos ? `${((st.metrics.girosCompletados/st.metrics.tokensEmitidos)*100).toFixed(1)}%` : "0%";
+      const tc = st.cupones.length ? `${((can/st.cupones.length)*100).toFixed(1)}%` : "0%";
+
+      document.getElementById("inspectCard").classList.remove("hidden");
+      document.getElementById("inspectTitle").textContent = `${st.nombre} (${slug})`;
+      document.getElementById("inspectMeta").textContent = [st.cp ? `CP ${st.cp}` : null, st.direccion || null, st.telefono || null].filter(Boolean).join(" · ") || "Sin datos extra";
+
+      const kg = document.getElementById("inspectKpis"); kg.textContent = "";
+      [
+        ["Escaneos", st.metrics.escaneosQr], ["Tokens", st.metrics.tokensEmitidos], ["Giros", st.metrics.girosCompletados],
+        ["Activación", act], ["Canjes", can], ["Tasa canje", tc],
+        ["Canjes pts", net.canjes.filter(c => c.local === slug).length], ["Venta canje", `$${st.metrics.montoCanjeTotal}`]
+      ].forEach(([l, v]) => { const d = document.createElement("div"); d.className="kpi"; d.innerHTML=`<span class="muted"></span><strong></strong>`; d.children[0].textContent=l; d.children[1].textContent=v; kg.appendChild(d); });
+
+      const hoyMap = st.entregasDia[hoy] || {};
       const totMap = {};
-      Object.values(state.entregasDia).forEach(dia => Object.entries(dia || {}).forEach(([s, c]) => { totMap[s] = (totMap[s] || 0) + Number(c || 0); }));
+      Object.values(st.entregasDia).forEach(dia => Object.entries(dia || {}).forEach(([s, c]) => { totMap[s] = (totMap[s] || 0) + Number(c || 0); }));
       const sumTotal = Object.values(totMap).reduce((a, b) => a + b, 0);
 
+      const stb = document.getElementById("inspectSlotsTbody"); stb.textContent = "";
+      SLOTS_BASE.forEach((b, i) => {
+        const gen = generales[i] || b;
+        const cur = st.slots[i] || {};
+        const vig = !cur.fechaFin || cur.fechaFin >= hoy;
+        const titulo = (gen.editable !== false && cur.usarCustom && cur.custom && vig) ? cur.custom : gen.base;
+        const hCnt = Number(hoyMap[b.slot] || 0), tCnt = Number(totMap[b.slot] || 0);
+        const pct = sumTotal ? (tCnt/sumTotal)*100 : 0;
+        const tr = document.createElement("tr");
+        const bw = document.createElement("div"); bw.className = "bar-wrap";
+        const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = `${Math.min(100, pct)}%`; bw.appendChild(bar);
+        [b.slot, titulo, hCnt, tCnt, `${pct.toFixed(1)}%`, bw].forEach(v => { const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; tr.appendChild(td); });
+        stb.appendChild(tr);
+      });
+      document.getElementById("inspectMsg").textContent = "";
+    }
+
+    document.getElementById("resetPinBtn").addEventListener("click", async () => {
+      if (!unlocked || hasLocalParam || !inspectedSlug) return;
+      const newPin = document.getElementById("resetPinInp").value;
+      if (!newPin || newPin.length < 4) { document.getElementById("inspectMsg").textContent = "Ingresá al menos 4 caracteres."; return; }
+      const st = loadState(inspectedSlug);
+      st.salt = randCode("S_", 8);
+      st.pinHash = await sha256(`${st.salt}:${newPin}`);
+      localStorage.setItem(`stand_ruleta_v3_${inspectedSlug}`, JSON.stringify(st));
+      localStorage.removeItem(`stand_caja_session_v1_${inspectedSlug}`);
+      document.getElementById("resetPinInp").value = "";
+      document.getElementById("inspectMsg").textContent = `PIN actualizado para ${inspectedSlug}.`;
+    });
+
+    document.getElementById("saveMasterPinBtn").addEventListener("click", async () => {
+      if (!unlocked || hasLocalParam) return;
+      const p = document.getElementById("newMasterPin").value;
+      if (!p || p.length < 4) { document.getElementById("masterMsg").textContent = "Mínimo 4 caracteres."; return; }
+      const salt = randCode("A_", 8);
+      localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({ salt, hash: await sha256(`${salt}:${p}`) }));
+      document.getElementById("newMasterPin").value = "";
+      document.getElementById("masterMsg").textContent = "Contraseña admin actualizada.";
+    });
+
+    ["searchLocal", "filterRubro", "filterCp"].forEach(id => document.getElementById(id).addEventListener("input", renderMaster));
+
+    function renderLocal() {
+      const generales = loadGenerales(), net = loadNetworkPoints(), hoy = todayKey();
+      document.getElementById("panelTitle").textContent = `Panel Local — ${state.nombre} (${LOCAL_SLUG})`;
+      document.getElementById("nombreInp").value = state.nombre;
+      const can = state.cupones.filter(c => c.estado === "canjeado").length;
+      const act = state.metrics.tokensEmitidos ? `${((state.metrics.girosCompletados/state.metrics.tokensEmitidos)*100).toFixed(1)}%` : "0%";
+      const tc = state.cupones.length ? `${((can/state.cupones.length)*100).toFixed(1)}%` : "0%";
+      const kg = document.getElementById("kpiGrid"); kg.textContent = "";
+      [["Escaneos", state.metrics.escaneosQr], ["Tokens", state.metrics.tokensEmitidos], ["Giros", state.metrics.girosCompletados],
+       ["Activación", act], ["Canjes", can], ["Tasa canje", tc], ["Canjes pts red", net.canjes.filter(c => c.local === LOCAL_SLUG).length], ["Venta canje", `$${state.metrics.montoCanjeTotal}`]]
+        .forEach(([l, v]) => { const d = document.createElement("div"); d.className="kpi"; d.innerHTML=`<span class="muted"></span><strong></strong>`; d.children[0].textContent=l; d.children[1].textContent=v; kg.appendChild(d); });
+
+      const hoyMap = state.entregasDia[hoy] || {}, totMap = {};
+      Object.values(state.entregasDia).forEach(dia => Object.entries(dia || {}).forEach(([s, c]) => { totMap[s] = (totMap[s] || 0) + Number(c || 0); }));
+      const sumTotal = Object.values(totMap).reduce((a, b) => a + b, 0);
       const stb = document.getElementById("slotsStatsTbody"); stb.textContent = "";
       const tb = document.getElementById("slotsTbody"); tb.textContent = "";
       SLOTS_BASE.forEach((b, i) => {
         const gen = generales[i] || { ...b, editable: true };
         const editable = gen.editable !== false;
         const cur = state.slots[i] || { custom: "", fechaFin: "", usarCustom: false };
-        const vigente = !cur.fechaFin || cur.fechaFin >= hoy;
-        const usar = editable && cur.usarCustom && cur.custom.trim() && vigente;
-        const titulo = usar ? cur.custom.trim() : gen.base;
-
-        const hoyCnt = Number(hoyMap[b.slot] || 0), totCnt = Number(totMap[b.slot] || 0);
-        const pct = sumTotal ? (totCnt / sumTotal) * 100 : 0;
+        const vig = !cur.fechaFin || cur.fechaFin >= hoy;
+        const titulo = (editable && cur.usarCustom && cur.custom.trim() && vig) ? cur.custom.trim() : gen.base;
+        const hCnt = Number(hoyMap[b.slot] || 0), tCnt = Number(totMap[b.slot] || 0), pct = sumTotal ? (tCnt/sumTotal)*100 : 0;
         const trS = document.createElement("tr");
         const bw = document.createElement("div"); bw.className = "bar-wrap";
         const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = `${Math.min(100, pct)}%`; bw.appendChild(bar);
-        [b.slot, titulo, hoyCnt, totCnt, `${pct.toFixed(1)}%`, bw].forEach(v => { const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trS.appendChild(td); });
+        [b.slot, titulo, hCnt, tCnt, `${pct.toFixed(1)}%`, bw].forEach(v => { const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trS.appendChild(td); });
         stb.appendChild(trS);
-
         const trC = document.createElement("tr");
-        const inp = document.createElement("input"); inp.value = cur.custom; inp.placeholder = editable ? "Premio propio" : "Bloqueado por admin"; inp.disabled = !editable;
+        const inp = document.createElement("input"); inp.value = cur.custom; inp.disabled = !editable;
         const dInp = document.createElement("input"); dInp.type = "date"; dInp.value = cur.fechaFin || ""; dInp.disabled = !editable;
         const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = Boolean(editable && cur.usarCustom); chk.disabled = !editable;
         [b.slot, `${b.peso}%`, gen.base, inp, dInp, chk].forEach(v => { const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trC.appendChild(td); });
         tb.appendChild(trC);
       });
-
       const hb = document.getElementById("histTbody"); hb.textContent = "";
       state.cupones.slice(0, 30).forEach(c => {
         const tr = document.createElement("tr");
@@ -380,96 +469,26 @@
       });
     }
 
-    document.getElementById("genTokenBtn").addEventListener("click", () => {
-      if (!unlocked || !hasLocalParam) return;
-      state = loadState();
-      const code = randCode(`${LOCAL_SLUG}-`, 4);
-      state.tokens.unshift({ code, used: false, createdAt: new Date().toISOString(), usedAt: null });
-      state.metrics.tokensEmitidos += 1;
-      save(); renderLocal();
-      document.getElementById("tokenOut").value = code;
-      document.getElementById("copyMsg").textContent = "Token listo para copiar.";
-    });
-
-    document.getElementById("copyTokenBtn").addEventListener("click", async () => {
-      const inp = document.getElementById("tokenOut");
-      if (!inp.value) return;
-      try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand("copy"); }
-      document.getElementById("copyMsg").textContent = `Copiado: ${inp.value}`;
-    });
-
-    document.getElementById("ptsRedeemBtn").addEventListener("click", () => {
-      if (!unlocked || !hasLocalParam) return;
-      const net = loadNetworkPoints();
-      const ref = document.getElementById("ptsAliasInp").value.trim().toLowerCase();
-      const costo = Math.max(0, Number(document.getElementById("ptsCostoInp").value || 0));
-      const premio = document.getElementById("ptsItemInp").value.trim() || "Canje de puntos";
-      const box = document.getElementById("ptsRedeemBox");
-      const hoy = todayKey();
-      const lotes = net.lotes.filter(l => l.ref === ref && l.restante > 0 && l.venceEn >= hoy).sort((a,b)=>a.venceEn.localeCompare(b.venceEn));
-      const disp = lotes.reduce((a,b)=>a+b.restante,0);
-      if (!ref || costo <= 0 || disp < costo) { box.textContent = `Saldo insuficiente (${disp} pts).`; return; }
-      let faltan = costo;
-      for (const l of lotes) { const t = Math.min(l.restante, faltan); l.restante -= t; faltan -= t; if (faltan <= 0) break; }
-      net.canjes.unshift({ fecha: hoy, local: LOCAL_SLUG, ref, puntos: costo, premio });
-      localStorage.setItem(NET_KEY, JSON.stringify(net));
-      renderLocal();
-      box.textContent = `Canjeado -${costo} pts (${premio}) en ${LOCAL_SLUG}.`;
-    });
-
+    document.getElementById("genTokenBtn").addEventListener("click", () => { if (!unlocked || !hasLocalParam) return; state = loadState(); const code = randCode(`${LOCAL_SLUG}-`, 4); state.tokens.unshift({ code, used: false, createdAt: new Date().toISOString(), usedAt: null }); state.metrics.tokensEmitidos += 1; save(); renderLocal(); document.getElementById("tokenOut").value = code; document.getElementById("copyMsg").textContent = "Token listo."; });
+    document.getElementById("copyTokenBtn").addEventListener("click", async () => { const inp = document.getElementById("tokenOut"); if (!inp.value) return; try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand("copy"); } document.getElementById("copyMsg").textContent = `Copiado: ${inp.value}`; });
+    document.getElementById("ptsRedeemBtn").addEventListener("click", () => { if (!unlocked || !hasLocalParam) return; const net = loadNetworkPoints(), ref = document.getElementById("ptsAliasInp").value.trim().toLowerCase(), costo = Math.max(0, Number(document.getElementById("ptsCostoInp").value || 0)), premio = document.getElementById("ptsItemInp").value.trim() || "Canje de puntos", box = document.getElementById("ptsRedeemBox"), hoy = todayKey(); const lotes = net.lotes.filter(l => l.ref === ref && l.restante > 0 && l.venceEn >= hoy).sort((a,b)=>a.venceEn.localeCompare(b.venceEn)); const disp = lotes.reduce((a,b)=>a+b.restante,0); if (!ref || costo <= 0 || disp < costo) { box.textContent = `Saldo insuficiente (${disp} pts).`; return; } let faltan = costo; for (const l of lotes) { const t = Math.min(l.restante, faltan); l.restante -= t; faltan -= t; if (faltan <= 0) break; } net.canjes.unshift({ fecha: hoy, local: LOCAL_SLUG, ref, puntos: costo, premio }); localStorage.setItem(NET_KEY, JSON.stringify(net)); renderLocal(); box.textContent = `Canjeado -${costo} pts (${premio}).`; });
     function findCup() { return state.cupones.find(c => c.code === document.getElementById("cupInp").value.trim().toUpperCase()); }
-    document.getElementById("checkBtn").addEventListener("click", () => {
-      if (!unlocked || !hasLocalParam) return;
-      state = loadState();
-      const cup = findCup(); const box = document.getElementById("cupBox");
-      if (!cup) { box.textContent = "Cupón inexistente."; return; }
-      const est = (cup.estado === "activo" && cup.vence < todayKey()) ? "vencido" : cup.estado;
-      box.textContent = `${cup.titulo} | Mín: $${cup.minCompra} | Vence: ${cup.vence} | Estado: ${est}`;
-    });
-    document.getElementById("redeemBtn").addEventListener("click", () => {
-      if (!unlocked || !hasLocalParam) return;
-      state = loadState();
-      const cup = findCup(); const box = document.getElementById("cupBox");
-      if (!cup || cup.estado === "canjeado" || cup.vence < todayKey()) { box.textContent = "No canjeable."; return; }
-      const monto = Math.max(0, Number(document.getElementById("montoInp").value || 0));
-      cup.estado = "canjeado"; cup.canjeadoEn = new Date().toISOString(); cup.montoCompra = monto;
-      state.metrics.montoCanjeTotal += monto;
-      save(); renderLocal();
-      box.textContent = `Canjeado: ${cup.code}.`;
-    });
-
-    document.getElementById("saveSlotsBtn").addEventListener("click", () => {
-      if (!unlocked || !hasLocalParam) return;
-      const rows = [...document.querySelectorAll("#slotsTbody tr")];
-      state.slots = rows.map((tr, i) => ({
-        slot: SLOTS_BASE[i].slot,
-        custom: tr.children[3].firstChild.value.trim().slice(0, 45),
-        fechaFin: tr.children[4].firstChild.value || "",
-        usarCustom: tr.children[5].firstChild.checked
-      }));
-      save(); renderLocal();
-      document.getElementById("cfgMsg").textContent = "Premios guardados.";
-    });
-
-    document.getElementById("saveMetaBtn").addEventListener("click", async () => {
-      if (!unlocked || !hasLocalParam) return;
-      const n = document.getElementById("nombreInp").value.trim();
-      const p = document.getElementById("nuevoPinInp").value;
-      if (n) state.nombre = n.slice(0, 40);
-      if (p && p.length >= 4) { state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:${p}`); localStorage.removeItem(SESSION_KEY); document.getElementById("nuevoPinInp").value = ""; }
-      save(); renderLocal();
-      document.getElementById("cfgMsg").textContent = "Datos actualizados.";
-    });
-
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify({ local: LOCAL_SLUG, state, redPuntos: loadNetworkPoints() }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `panel-${LOCAL_SLUG}-${todayKey()}.json`; a.click();
-    });
+    document.getElementById("checkBtn").addEventListener("click", () => { if (!unlocked || !hasLocalParam) return; state = loadState(); const cup = findCup(), box = document.getElementById("cupBox"); if (!cup) { box.textContent = "Cupón inexistente."; return; } const est = (cup.estado === "activo" && cup.vence < todayKey()) ? "vencido" : cup.estado; box.textContent = `${cup.titulo} | Mín: $${cup.minCompra} | Vence: ${cup.vence} | Estado: ${est}`; });
+    document.getElementById("redeemBtn").addEventListener("click", () => { if (!unlocked || !hasLocalParam) return; state = loadState(); const cup = findCup(), box = document.getElementById("cupBox"); if (!cup || cup.estado === "canjeado" || cup.vence < todayKey()) { box.textContent = "No canjeable."; return; } const monto = Math.max(0, Number(document.getElementById("montoInp").value || 0)); cup.estado = "canjeado"; cup.canjeadoEn = new Date().toISOString(); cup.montoCompra = monto; state.metrics.montoCanjeTotal += monto; save(); renderLocal(); box.textContent = `Canjeado: ${cup.code}.`; });
+    document.getElementById("saveSlotsBtn").addEventListener("click", () => { if (!unlocked || !hasLocalParam) return; const rows = [...document.querySelectorAll("#slotsTbody tr")]; state.slots = rows.map((tr, i) => ({ slot: SLOTS_BASE[i].slot, custom: tr.children[3].firstChild.value.trim().slice(0, 45), fechaFin: tr.children[4].firstChild.value || "", usarCustom: tr.children[5].firstChild.checked })); save(); renderLocal(); document.getElementById("cfgMsg").textContent = "Premios guardados."; });
+    document.getElementById("saveMetaBtn").addEventListener("click", async () => { if (!unlocked || !hasLocalParam) return; const n = document.getElementById("nombreInp").value.trim(), p = document.getElementById("nuevoPinInp").value; if (n) state.nombre = n.slice(0, 40); if (p && p.length >= 4) { state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:${p}`); localStorage.removeItem(SESSION_KEY); document.getElementById("nuevoPinInp").value = ""; } save(); renderLocal(); document.getElementById("cfgMsg").textContent = "Datos actualizados."; });
+    document.getElementById("exportBtn").addEventListener("click", () => { const blob = new Blob([JSON.stringify({ local: LOCAL_SLUG, state, redPuntos: loadNetworkPoints() }, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `panel-${LOCAL_SLUG}-${todayKey()}.json`; a.click(); });
 
     (function checkSession() {
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-        if (s && s.exp > Date.now() && state.pinHash && s.hash === state.pinHash) enterPanel();
+        if (!s || s.exp <= Date.now()) return;
+        if (!hasLocalParam) {
+          const auth = JSON.parse(localStorage.getItem(ADMIN_AUTH_KEY) || "null");
+          if (auth && s.hash === auth.hash) enterPanel();
+        } else if (state.pinHash && s.hash === state.pinHash) {
+          enterPanel();
+        }
       } catch {}
     })();
   </script>
