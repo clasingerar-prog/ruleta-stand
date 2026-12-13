@@ -1,0 +1,7 @@
+{
+  "locales": [
+    { "slug": "STD-001", "rubro": "STD", "numLocal": "001", "nombre": "Stand Principal", "pinInicial": "1234" },
+    { "slug": "KIO-014", "rubro": "KIO", "numLocal": "014", "nombre": "Kiosco Centro", "pinInicial": "2222" },
+    { "slug": "FER-003", "rubro": "FER", "numLocal": "003", "nombre": "Puesto Feria", "pinInicial": "3333" }
+  ]
+}
