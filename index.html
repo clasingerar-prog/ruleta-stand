@@ -7,69 +7,46 @@
   <title>Ruleta - Premios y Puntos</title>
   <style>
     :root {
-      --bg: #0f1115; --panel: #171a21; --panel-2: #202530;
-      --text: #f3f5f8; --muted: #9aa4b2; --accent: #22c55e;
-      --accent-2: #38bdf8; --border: #2c3342;
+      --bg:#0f1115; --panel:#171a21; --panel-2:#202530;
+      --text:#f3f5f8; --muted:#9aa4b2; --accent:#22c55e;
+      --accent-2:#38bdf8; --border:#2c3342;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg); color: var(--text); padding: 16px;
-    }
-    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 16px; }
-    .top {
-      background: var(--panel); border: 1px solid var(--border);
-      padding: 14px 18px; border-radius: 14px; text-align: center;
-    }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px;
-    }
-    .wheel-stage {
-      position: relative; width: min(350px, 100%); aspect-ratio: 1 / 1;
-      margin: 8px auto 14px; display: grid; place-items: center;
-    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+    .wrap { max-width:920px; margin:0 auto; display:grid; gap:16px; }
+    .top { background:var(--panel); border:1px solid var(--border); padding:14px 18px; border-radius:14px; text-align:center; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .wheel-stage { position:relative; width:min(350px,100%); aspect-ratio:1/1; margin:8px auto 14px; display:grid; place-items:center; }
     .pointer {
-      position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 5;
-      width: 0; height: 0;
-      border-left: 16px solid transparent; border-right: 16px solid transparent;
-      border-top: 32px solid #facc15;
-      filter: drop-shadow(0 3px 6px rgba(0,0,0,.6));
+      position:absolute; top:-6px; left:50%; transform:translateX(-50%); z-index:5;
+      width:0; height:0; border-left:16px solid transparent; border-right:16px solid transparent;
+      border-top:32px solid #facc15; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));
     }
-    canvas#wheel {
-      width: 100%; height: 100%; border-radius: 50%;
-      box-shadow: 0 0 0 6px #252b38, 0 14px 30px rgba(0,0,0,.45);
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .row > * { flex: 1 1 auto; }
-    input, button {
-      font: inherit; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text); padding: 11px 12px;
-    }
-    button { cursor: pointer; font-weight: 700; }
-    button.primary { background: var(--accent); color: #07140c; border-color: transparent; }
-    button.secondary { background: var(--accent-2); color: #05131c; border-color: transparent; }
-    button:disabled { opacity: .45; cursor: not-allowed; }
-    .box {
-      margin-top: 12px; padding: 12px; border-radius: 12px;
-      background: var(--panel-2); border: 1px solid var(--border);
-    }
-    .muted { color: var(--muted); font-size: 13px; }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .pill {
-      font-size: 12px; padding: 4px 8px; border-radius: 999px;
-      background: var(--panel-2); border: 1px solid var(--border);
-    }
-    .list-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
-    .list-item:last-child { border-bottom: 0; }
+    canvas#wheel { width:100%; height:100%; border-radius:50%; box-shadow:0 0 0 6px #252b38, 0 14px 30px rgba(0,0,0,.45); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .row > * { flex:1 1 auto; }
+    .token-wrap { display:flex; align-items:center; background:var(--panel-2); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+    .token-prefix { padding:11px 10px; background:#141820; color:#facc15; font-weight:700; font-family:monospace; border-right:1px solid var(--border); }
+    .token-wrap input { border:0; background:transparent; width:100%; font-family:monospace; text-transform:uppercase; }
+    input, button { font:inherit; border-radius:10px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:11px 12px; }
+    button { cursor:pointer; font-weight:700; }
+    button.primary { background:var(--accent); color:#07140c; border-color:transparent; }
+    button.secondary { background:var(--accent-2); color:#05131c; border-color:transparent; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .box { margin-top:12px; padding:12px; border-radius:12px; background:var(--panel-2); border:1px solid var(--border); }
+    .muted { color:var(--muted); font-size:13px; }
+    .pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .pill { font-size:12px; padding:4px 8px; border-radius:999px; background:var(--panel-2); border:1px solid var(--border); }
+    .list-item { padding:8px 0; border-bottom:1px solid var(--border); font-size:13px; }
+    .list-item:last-child { border-bottom:0; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="top">
       <strong id="brandTitle" style="font-size:20px;">Ruleta del Stand</strong>
-      <div class="muted">Escaneaste el QR: girá con tu código de compra y sumá puntos</div>
+      <div class="muted" id="localBadge">Local: STD-001 · Red de puntos 30/60 días</div>
     </header>
 
     <main class="grid">
@@ -79,27 +56,26 @@
           <canvas id="wheel" width="420" height="420"></canvas>
         </div>
         <div class="row" style="margin-bottom:10px;">
-          <input id="tokenInput" placeholder="Código de compra (ej. ST-9K4M)" maxlength="16" autocomplete="off" />
+          <div class="token-wrap">
+            <span class="token-prefix" id="tokenPrefix">STD-001-</span>
+            <input id="tokenSuffix" placeholder="XXXX" maxlength="8" autocomplete="off" />
+          </div>
           <input id="clienteRef" placeholder="Alias o cel (opcional)" maxlength="32" autocomplete="off" />
         </div>
         <button id="spinBtn" class="primary" style="width:100%;">Girar ruleta</button>
-        <div class="box" id="resultBox">
-          <span class="muted">Pedí tu código de un solo uso al vendedor tras comprar.</span>
-        </div>
+        <div class="box" id="resultBox"><span class="muted">Pedí tu código de un solo uso al vendedor tras comprar.</span></div>
       </section>
 
       <section class="card">
-        <h3 style="margin-top:0;">Mis puntos y cupones</h3>
+        <h3 style="margin-top:0;">Mis puntos (red) y cupones (local)</h3>
         <div class="row">
           <input id="lookupRef" placeholder="Alias/cel, PRM-... o dejá vacío" maxlength="32" />
           <button id="lookupBtn" class="secondary">Consultar</button>
           <button id="clearLookupBtn" type="button">Todos</button>
         </div>
-        <div class="box" id="lookupBox">
-          <span class="muted">Cargando tus registros...</span>
-        </div>
+        <div class="box" id="lookupBox"><span class="muted">Cargando...</span></div>
         <div style="margin-top:16px;">
-          <div class="muted">Premios disponibles en esta ruleta</div>
+          <div class="muted">Premios disponibles en este local</div>
           <div class="pills" id="slotPills"></div>
         </div>
       </section>
@@ -107,21 +83,29 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "stand_ruleta_v3";
-    const LEGACY_KEY = "stand_ruleta_v2";
+    const GEN_KEY = "stand_generales_v1";
+    const NET_KEY = "stand_red_puntos_v1";
     const DEVICE_KEY = "stand_cliente_id_v1";
     const ALIAS_KEY = "stand_cliente_alias_v1";
     const PALETTE = ["#2563eb","#0d9488","#4f46e5","#059669","#d97706","#db2777","#7c3aed","#ca8a04"];
 
+    const qp = new URLSearchParams(location.search);
+    const rawLocal = (qp.get("local") || "STD-001").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    const [qRubro, qNum] = rawLocal.split("-");
+    const RUBRO = (qRubro || "STD").slice(0, 5);
+    const NUM_LOCAL = (qNum || "001").slice(0, 6);
+    const LOCAL_SLUG = `${RUBRO}-${NUM_LOCAL}`;
+    const STORAGE_KEY = `stand_ruleta_v3_${LOCAL_SLUG}`;
+
     const DEFAULT_GENERALES = [
-      { slot: 1, peso: 25, base: "+50 Puntos", tipo: "puntos", valor: 50, minCompra: 0, topeDia: 999 },
-      { slot: 2, peso: 25, base: "10% OFF próxima compra", tipo: "porcentaje", valor: 10, minCompra: 5000, topeDia: 999 },
-      { slot: 3, peso: 15, base: "+100 Puntos", tipo: "puntos", valor: 100, minCompra: 0, topeDia: 999 },
-      { slot: 4, peso: 12, base: "15% OFF próxima compra", tipo: "porcentaje", valor: 15, minCompra: 8000, topeDia: 40 },
-      { slot: 5, peso: 10, base: "Extra / agregado gratis", tipo: "extra", valor: 1, minCompra: 4000, topeDia: 30 },
-      { slot: 6, peso: 6,  base: "2x1 en ítem selecto", tipo: "dos_por_uno", valor: 1, minCompra: 6000, topeDia: 15 },
-      { slot: 7, peso: 5,  base: "$2000 en próxima compra", tipo: "monto", valor: 2000, minCompra: 10000, topeDia: 10 },
-      { slot: 8, peso: 2,  base: "Premio estrella", tipo: "estrella", valor: 25, minCompra: 12000, topeDia: 3 }
+      { slot:1, peso:25, base:"+50 Puntos", tipo:"puntos", valor:50, minCompra:0, topeDia:999 },
+      { slot:2, peso:25, base:"10% OFF próxima compra", tipo:"porcentaje", valor:10, minCompra:5000, topeDia:999 },
+      { slot:3, peso:15, base:"+100 Puntos", tipo:"puntos", valor:100, minCompra:0, topeDia:999 },
+      { slot:4, peso:12, base:"15% OFF próxima compra", tipo:"porcentaje", valor:15, minCompra:8000, topeDia:40 },
+      { slot:5, peso:10, base:"Extra / agregado gratis", tipo:"extra", valor:1, minCompra:4000, topeDia:30 },
+      { slot:6, peso:6,  base:"2x1 en ítem selecto", tipo:"dos_por_uno", valor:1, minCompra:6000, topeDia:15 },
+      { slot:7, peso:5,  base:"$2000 en próxima compra", tipo:"monto", valor:2000, minCompra:10000, topeDia:10 },
+      { slot:8, peso:2,  base:"Premio estrella", tipo:"estrella", valor:25, minCompra:12000, topeDia:3 }
     ];
 
     function randCode(prefix, len = 6) {
@@ -135,56 +119,61 @@
       return id;
     }
     const deviceId = getDeviceId();
-
     function normRef(v) { return String(v || "").trim().toLowerCase().slice(0, 32); }
     function todayKey() { return new Date().toISOString().slice(0, 10); }
+    function addDaysIso(days) { return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10); }
+    function daysAgoKey(days) { return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10); }
     function addBusinessDaysIso(days = 5) {
-      const d = new Date();
-      let added = 0;
-      while (added < days) {
-        d.setDate(d.getDate() + 1);
-        const day = d.getDay();
-        if (day !== 0 && day !== 6) added++;
-      }
+      const d = new Date(); let added = 0;
+      while (added < days) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) added++; }
       return d.toISOString().slice(0, 10);
     }
 
-    function normalizeSlots(parsed) {
-      const gen = Array.isArray(parsed.generales) && parsed.generales.length === 8 ? parsed.generales : DEFAULT_GENERALES;
+    function loadGenerales() {
+      try {
+        const g = JSON.parse(localStorage.getItem(GEN_KEY) || "null");
+        if (Array.isArray(g) && g.length === 8) return g;
+      } catch {}
+      return structuredClone(DEFAULT_GENERALES);
+    }
+
+    function loadNetworkPoints() {
+      const purgeCutoff = daysAgoKey(60);
+      let net = { lotes: [], canjes: [] };
+      try { net = JSON.parse(localStorage.getItem(NET_KEY) || '{"lotes":[],"canjes":[]}'); } catch {}
+      net.lotes = (Array.isArray(net.lotes) ? net.lotes : []).filter(l => (l.venceEn || "2099-12-31") >= purgeCutoff);
+      net.canjes = Array.isArray(net.canjes) ? net.canjes : [];
+      localStorage.setItem(NET_KEY, JSON.stringify(net));
+      return net;
+    }
+
+    function normalizeSlots(generales, slotsCustom) {
       return DEFAULT_GENERALES.map((def, i) => {
-        const g = gen[i] || def;
-        const customSlot = Array.isArray(parsed.slots) ? parsed.slots[i] : null;
-        const custom = typeof customSlot?.custom === "string" ? customSlot.custom.trim().slice(0, 40) : "";
-        const fechaFin = typeof customSlot?.fechaFin === "string" ? customSlot.fechaFin : "";
+        const g = generales[i] || def;
+        const c = Array.isArray(slotsCustom) ? slotsCustom[i] : null;
+        const custom = typeof c?.custom === "string" ? c.custom.trim().slice(0, 40) : "";
+        const fechaFin = typeof c?.fechaFin === "string" ? c.fechaFin : "";
         const vigente = !fechaFin || fechaFin >= todayKey();
-        const usarCustom = Boolean(customSlot?.usarCustom && custom && vigente);
+        const usarCustom = Boolean(c?.usarCustom && custom && vigente);
         const baseTitulo = String(g.base || def.base).trim().slice(0, 40) || def.base;
         return {
-          slot: def.slot, peso: def.peso, tipo: g.tipo || def.tipo,
-          valor: Number(g.valor ?? def.valor), minCompra: Number(g.minCompra ?? def.minCompra),
-          topeDia: Number(g.topeDia ?? def.topeDia), custom, fechaFin, usarCustom,
-          titulo: usarCustom ? custom : baseTitulo
+          slot:def.slot, peso:def.peso, tipo:g.tipo||def.tipo, valor:Number(g.valor??def.valor),
+          minCompra:Number(g.minCompra??def.minCompra), topeDia:Number(g.topeDia??def.topeDia),
+          custom, fechaFin, usarCustom, titulo: usarCustom ? custom : baseTitulo
         };
       });
     }
 
     function loadState() {
-      let raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw && localStorage.getItem(LEGACY_KEY)) {
-        raw = localStorage.getItem(LEGACY_KEY);
-        localStorage.setItem(STORAGE_KEY, raw);
-      }
-      let p = {};
-      try { p = JSON.parse(raw || "{}"); } catch {}
+      let p = {}; try { p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
+      const generales = loadGenerales();
       const state = {
-        nombre: typeof p.nombre === "string" && p.nombre.trim() ? p.nombre.trim().slice(0, 40) : "Ruleta del Stand",
-        salt: p.salt || "",
-        pinHash: p.pinHash || "",
-        generales: Array.isArray(p.generales) && p.generales.length === 8 ? p.generales : structuredClone(DEFAULT_GENERALES),
+        nombre: p.nombre || `Local ${LOCAL_SLUG}`,
+        rubro: RUBRO,
+        numLocal: NUM_LOCAL,
         slots: Array.isArray(p.slots) ? p.slots : [],
         tokens: Array.isArray(p.tokens) ? p.tokens : [],
         cupones: Array.isArray(p.cupones) ? p.cupones : [],
-        puntos: p.puntos && typeof p.puntos === "object" ? p.puntos : {},
         entregasDia: p.entregasDia && typeof p.entregasDia === "object" ? p.entregasDia : {},
         metrics: {
           escaneosQr: Number(p.metrics?.escaneosQr || 0),
@@ -193,25 +182,32 @@
           montoCanjeTotal: Number(p.metrics?.montoCanjeTotal || 0)
         }
       };
-      if (new URLSearchParams(location.search).get("qr") === "1") {
+      if (qp.get("qr") === "1") {
         state.metrics.escaneosQr += 1;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
-      state.resolvedSlots = normalizeSlots(state);
+      state.resolvedSlots = normalizeSlots(generales, state.slots);
       return state;
     }
 
     let state = loadState();
     let wheelAngle = 0, spinning = false;
-    const canvas = document.getElementById("wheel");
-    const ctx = canvas.getContext("2d");
-
+    const canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
     const savedAlias = normRef(localStorage.getItem(ALIAS_KEY));
     if (savedAlias) document.getElementById("clienteRef").value = savedAlias;
 
+    function renderHeaderAndSlots() {
+      document.getElementById("brandTitle").textContent = state.nombre;
+      document.getElementById("localBadge").textContent = `Local: ${LOCAL_SLUG} · Puntos vencen a 30 días (visibles 60 días)`;
+      document.getElementById("tokenPrefix").textContent = `${LOCAL_SLUG}-`;
+      const wrap = document.getElementById("slotPills"); wrap.textContent = "";
+      state.resolvedSlots.forEach(s => {
+        const el = document.createElement("span"); el.className = "pill"; el.textContent = `${s.slot}. ${s.titulo}`; wrap.appendChild(el);
+      });
+    }
+
     function drawWheel(rot) {
-      const slots = state.resolvedSlots;
-      const n = slots.length, arc = (Math.PI * 2) / n;
+      const slots = state.resolvedSlots, n = slots.length, arc = (Math.PI * 2) / n;
       const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = 0; i < n; i++) {
@@ -227,94 +223,73 @@
       ctx.fillStyle = "#11141a"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#facc15"; ctx.stroke();
     }
 
-    function renderPills() {
-      document.getElementById("brandTitle").textContent = state.nombre;
-      const wrap = document.getElementById("slotPills");
-      wrap.textContent = "";
-      state.resolvedSlots.forEach(s => {
-        const el = document.createElement("span");
-        el.className = "pill";
-        el.textContent = `${s.slot}. ${s.titulo}`;
-        wrap.appendChild(el);
-      });
-    }
-
     function pickSlot() {
-      const hoy = todayKey();
-      const usados = state.entregasDia[hoy] || {};
+      const hoy = todayKey(), usados = state.entregasDia[hoy] || {};
       const pool = state.resolvedSlots.filter(s => (usados[s.slot] || 0) < s.topeDia);
       const list = pool.length ? pool : state.resolvedSlots;
-      const total = list.reduce((acc, s) => acc + s.peso, 0);
+      const total = list.reduce((a, s) => a + s.peso, 0);
       let r = Math.random() * total;
       for (const s of list) { r -= s.peso; if (r <= 0) return s; }
       return list[0];
     }
 
     function setResult(nodes) {
-      const box = document.getElementById("resultBox");
-      box.textContent = "";
+      const box = document.getElementById("resultBox"); box.textContent = "";
       nodes.forEach(n => box.append(n));
     }
 
     function renderLookup(query = "") {
       state = loadState();
+      const net = loadNetworkPoints();
       const q = normRef(query);
-      const box = document.getElementById("lookupBox");
-      box.textContent = "";
-
       const aliasActual = normRef(localStorage.getItem(ALIAS_KEY));
       const devKey = deviceId.toLowerCase();
+      const hoy = todayKey();
+      const keys = q && !q.startsWith("prm-") ? new Set([q]) : new Set([devKey, ...(aliasActual ? [aliasActual] : [])]);
 
-      let ptsTotal = 0;
-      let ptsLabel = aliasActual || devKey;
-      if (q && !q.startsWith("prm-")) {
-        ptsTotal = Number(state.puntos[q] || 0);
-        ptsLabel = q;
-      } else {
-        const keys = new Set([devKey]);
-        if (aliasActual) keys.add(aliasActual);
-        keys.forEach(k => { ptsTotal += Number(state.puntos[k] || 0); });
-      }
+      let activos = 0, vencidos = 0;
+      net.lotes.forEach(l => {
+        if (!keys.has(l.ref)) return;
+        if (l.venceEn >= hoy) activos += Number(l.restante || 0);
+        else vencidos += Number(l.restante || 0);
+      });
+
+      const box = document.getElementById("lookupBox"); box.textContent = "";
+      const h = document.createElement("div");
+      h.innerHTML = `<strong>Puntos red activos:</strong> ${activos} pts <span class="muted">(vencidos visibles: ${vencidos} pts)</span>`;
+      box.appendChild(h);
+
+      net.canjes.filter(c => keys.has(normRef(c.ref))).slice(0, 6).forEach(c => {
+        const d = document.createElement("div"); d.className = "list-item";
+        d.textContent = `Canje puntos: -${c.puntos} pts · ${c.premio} (${c.local} · ${c.fecha})`;
+        box.appendChild(d);
+      });
 
       const cups = state.cupones.filter(c => {
         if (q.startsWith("prm-")) return normRef(c.code) === q;
         if (q) return normRef(c.code) === q || normRef(c.alias) === q || normRef(c.ref) === q;
         return c.deviceId === deviceId || (aliasActual && normRef(c.alias) === aliasActual);
       });
-
-      const header = document.createElement("div");
-      header.innerHTML = `<strong>Puntos (${ptsLabel}):</strong> ${ptsTotal} pts <span class="muted">(no vencen)</span>`;
-      box.appendChild(header);
-
-      if (!cups.length) {
-        const p = document.createElement("div");
-        p.className = "muted"; p.style.marginTop = "6px";
-        p.textContent = "Sin cupones/premios registrados para esa consulta.";
-        box.appendChild(p);
-        return;
-      }
-
-      cups.slice(0, 20).forEach(c => {
-        const est = (c.estado === "activo" && c.vence < todayKey()) ? "vencido" : c.estado;
-        const div = document.createElement("div");
-        div.className = "list-item";
-        div.textContent = `${c.code} · ${c.titulo} · Vence: ${c.vence} · ${est}`;
-        box.appendChild(div);
+      cups.slice(0, 12).forEach(c => {
+        const est = (c.estado === "activo" && c.vence < hoy) ? "vencido" : c.estado;
+        const d = document.createElement("div"); d.className = "list-item";
+        d.textContent = `${c.code} · ${c.titulo} · Vence: ${c.vence} · ${est}`;
+        box.appendChild(d);
       });
     }
 
     document.getElementById("spinBtn").addEventListener("click", () => {
       if (spinning) return;
       state = loadState();
-      const codeIn = document.getElementById("tokenInput").value.trim().toUpperCase();
-      const tok = state.tokens.find(t => t.code === codeIn);
-      if (!tok) { setResult([document.createTextNode("Código inválido. Pedilo en el stand.")]); return; }
-      if (tok.used) { setResult([document.createTextNode("Ese código ya fue usado.")]); return; }
+      const prefix = `${LOCAL_SLUG}-`;
+      const suffix = document.getElementById("tokenSuffix").value.trim().toUpperCase();
+      const fullCode = suffix.startsWith(prefix) ? suffix : prefix + suffix;
+      const tok = state.tokens.find(t => t.code === fullCode);
+      if (!tok) { setResult([document.createTextNode(`Token ${fullCode} inválido para ${LOCAL_SLUG}.`)]); return; }
+      if (tok.used) { setResult([document.createTextNode("Ese token ya fue usado.")]); return; }
 
-      spinning = true;
-      document.getElementById("spinBtn").disabled = true;
-      tok.used = true;
-      tok.usedAt = new Date().toISOString();
+      spinning = true; document.getElementById("spinBtn").disabled = true;
+      tok.used = true; tok.usedAt = new Date().toISOString();
 
       const elegido = pickSlot();
       const idx = state.resolvedSlots.findIndex(s => s.slot === elegido.slot);
@@ -341,48 +316,46 @@
         state.metrics.girosCompletados += 1;
 
         const out = [];
-        const strong = document.createElement("strong");
-        strong.textContent = `Ganaste: ${elegido.titulo}`;
+        const strong = document.createElement("strong"); strong.textContent = `Ganaste: ${elegido.titulo}`;
         out.push(strong, document.createElement("br"));
 
         if (elegido.tipo === "puntos") {
-          state.puntos[clavePts] = (state.puntos[clavePts] || 0) + elegido.valor;
-          out.push(document.createTextNode(`Puntos acumulados (${clavePts}): ${state.puntos[clavePts]} pts.`));
+          const net = loadNetworkPoints();
+          const vencePts = addDaysIso(30);
+          net.lotes.unshift({
+            ref: clavePts, local: LOCAL_SLUG,
+            puntos: elegido.valor, restante: elegido.valor,
+            creadoEn: hoy, venceEn: vencePts
+          });
+          localStorage.setItem(NET_KEY, JSON.stringify(net));
+          out.push(document.createTextNode(`+${elegido.valor} pts en red para ${clavePts} (vencen ${vencePts}).`));
         } else {
           const cupCode = randCode("PRM-", 6);
           const vence = addBusinessDaysIso(5);
           state.cupones.unshift({
             code: cupCode, slot: elegido.slot, titulo: elegido.titulo,
-            minCompra: elegido.minCompra, vence,
-            alias: aliasInput || "", ref: aliasInput || deviceId,
-            deviceId, estado: "activo", fecha: hoy, canjeadoEn: null, montoCompra: 0
+            minCompra: elegido.minCompra, vence, alias: aliasInput || "",
+            ref: aliasInput || deviceId, deviceId, estado: "activo",
+            fecha: hoy, canjeadoEn: null, montoCompra: 0
           });
           const codeEl = document.createElement("code"); codeEl.textContent = cupCode;
-          out.push(document.createTextNode("Cupón: "), codeEl, document.createElement("br"),
-            document.createTextNode(`Compra mín.: $${elegido.minCompra} · Vence en 5 días hábiles (${vence})`));
+          out.push(document.createTextNode("Cupón local: "), codeEl, document.createElement("br"),
+            document.createTextNode(`Mín.: $${elegido.minCompra} · Vence en 5 días hábiles (${vence})`));
         }
 
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         setResult(out);
         renderLookup(document.getElementById("lookupRef").value);
-        document.getElementById("tokenInput").value = "";
-        spinning = false;
-        document.getElementById("spinBtn").disabled = false;
+        document.getElementById("tokenSuffix").value = "";
+        spinning = false; document.getElementById("spinBtn").disabled = false;
       }
       requestAnimationFrame(frame);
     });
 
-    document.getElementById("lookupBtn").addEventListener("click", () => {
-      renderLookup(document.getElementById("lookupRef").value);
-    });
-    document.getElementById("clearLookupBtn").addEventListener("click", () => {
-      document.getElementById("lookupRef").value = "";
-      renderLookup("");
-    });
+    document.getElementById("lookupBtn").addEventListener("click", () => renderLookup(document.getElementById("lookupRef").value));
+    document.getElementById("clearLookupBtn").addEventListener("click", () => { document.getElementById("lookupRef").value = ""; renderLookup(""); });
 
-    renderPills();
-    drawWheel(0);
-    renderLookup("");
+    renderHeaderAndSlots(); drawWheel(0); renderLookup("");
   </script>
 </body>
 </html>
