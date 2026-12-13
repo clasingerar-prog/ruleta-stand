@@ -3,153 +3,158 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Mini Panel del Local</title>
+  <title>Panel Administrativo / Local</title>
   <style>
     :root {
-      --bg:#0f1115; --panel:#171a21; --panel-2:#202530;
-      --text:#f3f5f8; --muted:#9aa4b2; --accent:#22c55e;
-      --accent-2:#38bdf8; --danger:#ef4444; --border:#2c3342;
+      --bg:#0b0e14; --panel:#131822; --panel-2:#1b2230; --text:#f8fafc;
+      --muted:#94a3b8; --accent:#22c55e; --accent-2:#38bdf8; --warn:#facc15; --border:#2a3446;
     }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:16px; }
-    .wrap { max-width:1040px; margin:0 auto; display:grid; gap:16px; }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
+    .wrap { max-width:1080px; margin:0 auto; display:grid; gap:14px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:16px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .row > * { flex:1 1 auto; }
-    input, button { font:inherit; border-radius:10px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:10px 12px; }
+    input, button {
+      font:inherit; border-radius:12px; border:1px solid var(--border);
+      background:var(--panel-2); color:var(--text); padding:11px 13px; min-height:46px;
+    }
     button { cursor:pointer; font-weight:700; }
-    button.primary { background:var(--accent); color:#07140c; border-color:transparent; }
-    button.secondary { background:var(--accent-2); color:#05131c; border-color:transparent; }
+    button.primary { background:var(--accent); color:#052e16; border-color:transparent; }
+    button.secondary { background:var(--accent-2); color:#082f49; border-color:transparent; }
     .hidden { display:none !important; }
     .muted { color:var(--muted); font-size:13px; }
-    .box { margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--panel-2); border:1px solid var(--border); }
+    .box { margin-top:10px; padding:12px; border-radius:12px; background:var(--panel-2); border:1px solid var(--border); }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; }
+    .kpi { background:var(--panel-2); border:1px solid var(--border); border-radius:14px; padding:12px; }
+    .kpi strong { font-size:20px; display:block; margin-top:2px; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
-    th, td { border-bottom:1px solid var(--border); padding:8px 6px; text-align:left; }
-    .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px; }
-    .kpi { background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:12px; }
-    .kpi strong { font-size:20px; display:block; }
-    .bar-wrap { width:100px; height:8px; background:#101318; border-radius:999px; overflow:hidden; }
+    th, td { border-bottom:1px solid var(--border); padding:9px 6px; text-align:left; }
+    .bar-wrap { width:100px; height:8px; background:#0b0e14; border-radius:999px; overflow:hidden; }
     .bar { height:100%; background:var(--accent-2); }
-    .copy-row { display:flex; gap:8px; margin-top:10px; }
-    .copy-row input { font-family:monospace; font-weight:700; letter-spacing:1px; }
-    a { color:#38bdf8; text-decoration:none; font-weight:700; }
+    a { color:var(--accent-2); text-decoration:none; font-weight:700; }
+    .copy-row { display:flex; gap:8px; margin-top:8px; }
+    .copy-row input { font-family:monospace; font-weight:800; color:var(--warn); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <section class="card" id="lockCard">
-      <h2 style="margin-top:0;" id="lockTitle">Mini Panel (Privado)</h2>
+      <h2 style="margin:0 0 6px;" id="lockTitle">Acceso Administrativo</h2>
       <p class="muted">PIN inicial: <code>1234</code>.</p>
       <div class="row" style="max-width:420px;">
         <input id="pinInp" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" />
         <button id="loginBtn" class="primary">Entrar</button>
       </div>
-      <label class="muted" style="display:inline-flex; gap:6px; align-items:center; margin-top:8px;">
+      <label class="muted" style="display:inline-flex; gap:6px; align-items:center; margin-top:10px;">
         <input id="rememberCaja" type="checkbox" /> Recordar sesión (8 hs)
       </label>
       <div class="muted" id="lockMsg" style="margin-top:8px;"></div>
     </section>
 
-    <div id="app" class="hidden" style="display:grid; gap:16px;">
+    <div id="app" class="hidden" style="display:grid; gap:14px;">
       <header class="card row" style="justify-content:space-between;">
         <div>
-          <strong id="panelTitle">Mini Panel</strong>
-          <div class="muted">
-            <a href="./locales.html">Locales</a> ·
-            <a id="qrLink" href="./index.html">Vista pública QR</a> ·
-            <a id="genLink" href="./generales.html">Promos generales</a>
-          </div>
+          <strong id="panelTitle" style="font-size:18px;">Panel</strong>
+          <div class="muted" id="navLinks"></div>
         </div>
         <button id="logoutBtn">Bloquear</button>
       </header>
 
-      <section class="kpis" id="kpiGrid"></section>
-
-      <section class="grid">
+      <!-- MODO MAESTRO (sin ?local=) -->
+      <section id="masterView" class="hidden" style="display:grid; gap:14px;">
+        <div class="kpis" id="masterKpis"></div>
         <div class="card">
-          <h3 style="margin-top:0;">1. Emitir token de giro</h3>
-          <div class="copy-row">
-            <input id="tokenOut" readonly placeholder="Sin token generado" />
-            <button id="copyTokenBtn" class="secondary" type="button">Copiar</button>
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <h3 style="margin:0;">Locales registrados y métricas</h3>
+            <input id="searchLocal" placeholder="Buscar local por nombre o slug..." style="max-width:280px;" />
           </div>
-          <button id="genTokenBtn" class="primary" style="width:100%; margin-top:8px;">Generar token de un solo uso</button>
-          <div class="muted" id="copyMsg" style="margin-top:6px;"></div>
+          <div style="overflow:auto;">
+            <table>
+              <thead><tr><th>Slug</th><th>Nombre</th><th>Escaneos</th><th>Tokens</th><th>Giros</th><th>Canjes</th><th>Panel</th></tr></thead>
+              <tbody id="masterTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODO LOCAL (con ?local=SLUG) -->
+      <section id="localView" class="hidden" style="display:grid; gap:14px;">
+        <div class="kpis" id="kpiGrid"></div>
+        <div class="grid">
+          <div class="card">
+            <h3 style="margin:0 0 6px;">1. Emitir token de giro</h3>
+            <div class="copy-row">
+              <input id="tokenOut" readonly placeholder="Sin token" />
+              <button id="copyTokenBtn" class="secondary" type="button">Copiar</button>
+            </div>
+            <button id="genTokenBtn" class="primary" style="width:100%; margin-top:8px;">Generar token</button>
+            <div class="muted" id="copyMsg" style="margin-top:6px;"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px;">2. Canjear cupón</h3>
+            <div class="row">
+              <input id="cupInp" placeholder="PRM-XXXXXX" maxlength="20" />
+              <input id="montoInp" type="number" placeholder="Monto compra" min="0" />
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button id="checkBtn">Verificar</button>
+              <button id="redeemBtn" class="secondary">Marcar canjeado</button>
+            </div>
+            <div class="box" id="cupBox"><span class="muted">Validá un cupón.</span></div>
+          </div>
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;">2. Canjear cupón de este local</h3>
+          <h3 style="margin:0 0 8px;">3. Canjear puntos de red (FIFO · 30 días)</h3>
           <div class="row">
-            <input id="cupInp" placeholder="PRM-XXXXXX" maxlength="20" />
-            <input id="montoInp" type="number" placeholder="Monto compra (opcional)" min="0" />
+            <input id="ptsAliasInp" placeholder="Alias o dev-..." maxlength="32" />
+            <input id="ptsCostoInp" type="number" placeholder="Puntos" min="1" />
+            <input id="ptsItemInp" placeholder="Premio (ej. Gaseosa)" maxlength="40" />
+            <button id="ptsRedeemBtn" class="primary">Canjear</button>
           </div>
-          <div class="row" style="margin-top:8px;">
-            <button id="checkBtn">Verificar</button>
-            <button id="redeemBtn" class="secondary">Marcar canjeado</button>
+          <div class="box" id="ptsRedeemBox"><span class="muted">Descuenta los puntos activos más antiguos.</span></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px;">4. Mis premios (8 slots · respeta bloqueo de generales)</h3>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="nombreInp" placeholder="Nombre del local" />
+            <input id="nuevoPinInp" type="password" placeholder="Nuevo PIN (opcional)" style="max-width:200px;" />
+            <button id="saveMetaBtn" class="secondary">Guardar datos</button>
           </div>
-          <div class="box" id="cupBox"><span class="muted">Ingresá un código para validar.</span></div>
+          <div style="overflow:auto;">
+            <table>
+              <thead><tr><th>Slot</th><th>Freq.</th><th>Base</th><th>Premio propio</th><th>Fin</th><th>Usar mío</th></tr></thead>
+              <tbody id="slotsTbody"></tbody>
+            </table>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button id="saveSlotsBtn" class="primary">Guardar premios</button>
+            <button id="exportBtn">Exportar JSON</button>
+          </div>
+          <div class="muted" id="cfgMsg" style="margin-top:8px;"></div>
         </div>
-      </section>
 
-      <section class="card">
-        <h3 style="margin-top:0;">3. Canjear puntos de red en este local (FIFO · 30 días)</h3>
-        <div class="row">
-          <input id="ptsAliasInp" placeholder="Alias o dev-... del cliente" maxlength="32" />
-          <input id="ptsCostoInp" type="number" placeholder="Puntos a descontar" min="1" />
-          <input id="ptsItemInp" placeholder="Premio (ej. Gaseosa)" maxlength="40" />
-          <button id="ptsRedeemBtn" class="primary">Canjear puntos</button>
+        <div class="card">
+          <h3 style="margin:0 0 8px;">Desglose por slot</h3>
+          <div style="overflow:auto;">
+            <table>
+              <thead><tr><th>Slot</th><th>Activo</th><th>Hoy</th><th>Total</th><th>%</th><th>Barra</th></tr></thead>
+              <tbody id="slotsStatsTbody"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="box" id="ptsRedeemBox"><span class="muted">Descuenta primero los puntos activos más antiguos.</span></div>
-        <div style="overflow:auto; margin-top:10px;">
-          <table>
-            <thead><tr><th>Fecha</th><th>Local</th><th>Cliente</th><th>Pts</th><th>Premio</th></tr></thead>
-            <tbody id="ptsHistTbody"></tbody>
-          </table>
-        </div>
-      </section>
 
-      <section class="card">
-        <h3 style="margin-top:0;">Identidad del local</h3>
-        <div class="row">
-          <input id="nombreInp" placeholder="Nombre del local" />
-          <input id="nuevoPinInp" type="password" placeholder="Nuevo PIN (opcional)" style="max-width:200px;" />
-          <button id="saveMetaBtn" class="secondary">Guardar local</button>
-        </div>
-        <div class="muted" id="metaMsg" style="margin-top:8px;"></div>
-      </section>
-
-      <section class="card">
-        <h3 style="margin-top:0;">Desglose por slot (1 a 8)</h3>
-        <div style="overflow:auto;">
-          <table>
-            <thead><tr><th>Slot</th><th>Premio activo</th><th>Hoy</th><th>Total</th><th>% real</th><th>Barra</th></tr></thead>
-            <tbody id="slotsStatsTbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card">
-        <h3 style="margin-top:0;">4. Mis premios (8 slots fijos · cupones 5 días hábiles)</h3>
-        <div style="overflow:auto;">
-          <table>
-            <thead><tr><th>Slot</th><th>Freq.</th><th>Base</th><th>Premio propio</th><th>Fin propio</th><th>Usar mío</th></tr></thead>
-            <tbody id="slotsTbody"></tbody>
-          </table>
-        </div>
-        <div class="row" style="margin-top:12px;">
-          <button id="saveSlotsBtn" class="primary">Guardar premios</button>
-          <button id="exportBtn">Exportar JSON</button>
-        </div>
-        <div class="muted" id="cfgMsg" style="margin-top:8px;"></div>
-      </section>
-
-      <section class="card">
-        <h3 style="margin-top:0;">Historial de cupones (incluye vencidos)</h3>
-        <div style="overflow:auto;">
-          <table>
-            <thead><tr><th>Código</th><th>Premio</th><th>Vence</th><th>Estado</th><th>Compra</th></tr></thead>
-            <tbody id="histTbody"></tbody>
-          </table>
+        <div class="card">
+          <h3 style="margin:0 0 8px;">Historial de cupones</h3>
+          <div style="overflow:auto;">
+            <table>
+              <thead><tr><th>Código</th><th>Premio</th><th>Vence</th><th>Estado</th><th>Compra</th></tr></thead>
+              <tbody id="histTbody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>
@@ -158,10 +163,16 @@
   <script>
     const GEN_KEY = "stand_generales_v1";
     const NET_KEY = "stand_red_puntos_v1";
+    const EXTRA_LOCALES_KEY = "stand_locales_extra_v1";
     const qp = new URLSearchParams(location.search);
-    const rawLocal = (qp.get("local") || "STD-001").toUpperCase().replace(/[^A-Z0-9-]/g, "");
-    const [qRubro, qNum] = rawLocal.split("-");
-    const LOCAL_SLUG = `${(qRubro || "STD").slice(0, 5)}-${(qNum || "001").slice(0, 6)}`;
+    const hasLocalParam = Boolean((qp.get("local") || "").trim());
+
+    function parseSlug(raw) {
+      const clean = String(raw || "STD-001").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const parts = clean.split("-").filter(Boolean);
+      return `${(parts[0] || "STD").slice(0, 5)}-${(parts.slice(1).join("-") || "001").slice(0, 8)}`;
+    }
+    const LOCAL_SLUG = hasLocalParam ? parseSlug(qp.get("local")) : "MASTER";
     const STORAGE_KEY = `stand_ruleta_v3_${LOCAL_SLUG}`;
     const SESSION_KEY = `stand_caja_session_v1_${LOCAL_SLUG}`;
 
@@ -189,34 +200,25 @@
     function daysAgoKey(days) { return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10); }
 
     function loadGenerales() {
-      try {
-        const g = JSON.parse(localStorage.getItem(GEN_KEY) || "null");
-        if (Array.isArray(g) && g.length === 8) return g;
-      } catch {}
-      return structuredClone(SLOTS_BASE);
+      try { const g = JSON.parse(localStorage.getItem(GEN_KEY) || "null"); if (Array.isArray(g) && g.length === 8) return g; } catch {}
+      return SLOTS_BASE.map(s => ({ ...s, editable: true }));
     }
-
     function loadNetworkPoints() {
-      const purgeCutoff = daysAgoKey(60);
+      const cutoff = daysAgoKey(60);
       let net = { lotes: [], canjes: [] };
       try { net = JSON.parse(localStorage.getItem(NET_KEY) || '{"lotes":[],"canjes":[]}'); } catch {}
-      net.lotes = (Array.isArray(net.lotes) ? net.lotes : []).filter(l => (l.venceEn || "2099-12-31") >= purgeCutoff);
+      net.lotes = (Array.isArray(net.lotes) ? net.lotes : []).filter(l => (l.venceEn || "2099-12-31") >= cutoff);
       net.canjes = Array.isArray(net.canjes) ? net.canjes : [];
-      localStorage.setItem(NET_KEY, JSON.stringify(net));
       return net;
     }
-
-    function loadState() {
-      let p = {}; try { p = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
+    function loadState(slug = LOCAL_SLUG) {
+      let p = {}; try { p = JSON.parse(localStorage.getItem(`stand_ruleta_v3_${slug}`) || "{}"); } catch {}
       return {
-        nombre: p.nombre || `Local ${LOCAL_SLUG}`,
-        salt: p.salt || "",
-        pinHash: p.pinHash || "",
+        nombre: p.nombre || (slug === "MASTER" ? "Panel Maestro" : `Local ${slug}`),
+        salt: p.salt || "", pinHash: p.pinHash || "",
         slots: SLOTS_BASE.map((b, i) => ({
-          slot: b.slot,
-          custom: p.slots?.[i]?.custom || "",
-          fechaFin: p.slots?.[i]?.fechaFin || "",
-          usarCustom: Boolean(p.slots?.[i]?.usarCustom)
+          slot: b.slot, custom: p.slots?.[i]?.custom || "",
+          fechaFin: p.slots?.[i]?.fechaFin || "", usarCustom: Boolean(p.slots?.[i]?.usarCustom)
         })),
         tokens: Array.isArray(p.tokens) ? p.tokens : [],
         cupones: Array.isArray(p.cupones) ? p.cupones : [],
@@ -234,25 +236,35 @@
     let unlocked = false, fails = 0, lockUntil = 0;
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
-    document.getElementById("lockTitle").textContent = `Mini Panel — ${LOCAL_SLUG} (Privado)`;
+    document.getElementById("lockTitle").textContent = hasLocalParam ? `Panel Local — ${LOCAL_SLUG}` : "Panel Maestro Administrativo";
 
     function enterPanel() {
       unlocked = true;
       document.getElementById("lockCard").classList.add("hidden");
       document.getElementById("app").classList.remove("hidden");
-      renderAll();
+      const nav = document.getElementById("navLinks");
+      nav.innerHTML = hasLocalParam
+        ? `<a href="./panel.html">Panel Maestro</a> · <a href="./locales.html">Locales</a> · <a href="./generales.html">Generales</a> · <a href="./index.html?qr=1&local=${encodeURIComponent(LOCAL_SLUG)}">QR Cliente</a>`
+        : `<a href="./locales.html">Administrar Locales</a> · <a href="./generales.html">Promos Generales</a>`;
+      if (hasLocalParam) {
+        document.getElementById("localView").classList.remove("hidden");
+        renderLocal();
+      } else {
+        document.getElementById("masterView").classList.remove("hidden");
+        renderMaster();
+      }
     }
 
     document.getElementById("loginBtn").addEventListener("click", async () => {
       const now = Date.now();
-      if (now < lockUntil) { document.getElementById("lockMsg").textContent = `Esperá ${Math.ceil((lockUntil - now) / 1000)}s.`; return; }
+      if (now < lockUntil) { document.getElementById("lockMsg").textContent = `Esperá ${Math.ceil((lockUntil - now)/1000)}s.`; return; }
       state = loadState();
       if (!state.salt || !state.pinHash) { state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:1234`); save(); }
       const pin = document.getElementById("pinInp").value;
       if (await sha256(`${state.salt}:${pin}`) === state.pinHash) {
         fails = 0;
         if (document.getElementById("rememberCaja").checked) {
-          localStorage.setItem(SESSION_KEY, JSON.stringify({ exp: now + 8 * 3600 * 1000, hash: state.pinHash }));
+          localStorage.setItem(SESSION_KEY, JSON.stringify({ exp: now + 8*3600*1000, hash: state.pinHash }));
         }
         enterPanel();
       } else {
@@ -264,46 +276,68 @@
     document.getElementById("logoutBtn").addEventListener("click", () => {
       unlocked = false; localStorage.removeItem(SESSION_KEY);
       document.getElementById("app").classList.add("hidden"); document.getElementById("lockCard").classList.remove("hidden");
-      document.getElementById("pinInp").value = "";
     });
 
-    function activeNetPoints(ref) {
-      const net = loadNetworkPoints();
-      const q = String(ref || "").trim().toLowerCase();
-      const hoy = todayKey();
-      return net.lotes.filter(l => l.ref === q && l.restante > 0 && l.venceEn >= hoy).reduce((a, b) => a + b.restante, 0);
+    function collectAllLocalSlugs() {
+      const slugs = new Set();
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("stand_ruleta_v3_") && k !== "stand_ruleta_v3_MASTER") {
+          slugs.add(k.replace("stand_ruleta_v3_", ""));
+        }
+      }
+      try {
+        (JSON.parse(localStorage.getItem(EXTRA_LOCALES_KEY) || "[]") || []).forEach(x => {
+          if (x.slug) slugs.add(String(x.slug).toUpperCase());
+        });
+      } catch {}
+      return [...slugs];
     }
 
-    function renderAll() {
+    function renderMaster() {
+      const slugs = collectAllLocalSlugs();
+      const net = loadNetworkPoints();
+      let esc = 0, tok = 0, gir = 0, can = 0, venta = 0;
+      const rows = slugs.map(slug => {
+        const st = loadState(slug);
+        const c = st.cupones.filter(x => x.estado === "canjeado").length;
+        esc += st.metrics.escaneosQr; tok += st.metrics.tokensEmitidos;
+        gir += st.metrics.girosCompletados; can += c; venta += st.metrics.montoCanjeTotal;
+        return { slug, nombre: st.nombre, esc: st.metrics.escaneosQr, tok: st.metrics.tokensEmitidos, gir: st.metrics.girosCompletados, can: c };
+      });
+      const kpis = [
+        ["Locales", slugs.length], ["Escaneos", esc], ["Tokens", tok],
+        ["Giros", gir], ["Canjes cupón", can], ["Canjes pts", net.canjes.length], ["Venta canje", `$${venta}`]
+      ];
+      const kg = document.getElementById("masterKpis"); kg.textContent = "";
+      kpis.forEach(([l, v]) => { const d = document.createElement("div"); d.className="kpi"; d.innerHTML=`<span class="muted"></span><strong></strong>`; d.children[0].textContent=l; d.children[1].textContent=v; kg.appendChild(d); });
+
+      const q = (document.getElementById("searchLocal").value || "").trim().toLowerCase();
+      const tb = document.getElementById("masterTbody"); tb.textContent = "";
+      rows.filter(r => !q || r.slug.toLowerCase().includes(q) || r.nombre.toLowerCase().includes(q)).forEach(r => {
+        const tr = document.createElement("tr");
+        [r.slug, r.nombre, r.esc, r.tok, r.gir, r.can].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+        const tdA = document.createElement("td"); tdA.innerHTML = `<a href="./panel.html?local=${encodeURIComponent(r.slug)}">Abrir</a>`;
+        tr.appendChild(tdA); tb.appendChild(tr);
+      });
+    }
+    document.getElementById("searchLocal").addEventListener("input", renderMaster);
+
+    function renderLocal() {
       const generales = loadGenerales();
       const net = loadNetworkPoints();
-      document.getElementById("panelTitle").textContent = `Mini Panel — ${state.nombre} (${LOCAL_SLUG})`;
-      document.getElementById("qrLink").href = `./index.html?qr=1&local=${encodeURIComponent(LOCAL_SLUG)}`;
-      document.getElementById("genLink").href = `./generales.html?local=${encodeURIComponent(LOCAL_SLUG)}`;
+      document.getElementById("panelTitle").textContent = `Panel Local — ${state.nombre} (${LOCAL_SLUG})`;
       document.getElementById("nombreInp").value = state.nombre;
 
-      const emitidos = state.cupones.length;
       const canjeados = state.cupones.filter(c => c.estado === "canjeado").length;
-      const tasaCanje = emitidos ? `${((canjeados / emitidos) * 100).toFixed(1)}%` : "0%";
-      const tasaActiv = state.metrics.tokensEmitidos ? `${((state.metrics.girosCompletados / state.metrics.tokensEmitidos) * 100).toFixed(1)}%` : "0%";
-      const canjesLocalPts = net.canjes.filter(c => c.local === LOCAL_SLUG).length;
-
       const kpis = [
-        ["Escaneos QR", state.metrics.escaneosQr],
-        ["Tokens emitidos", state.metrics.tokensEmitidos],
-        ["Giros hechos", state.metrics.girosCompletados],
-        ["Activación", tasaActiv],
-        ["Canjes cupón", canjeados],
-        ["Tasa canje", tasaCanje],
-        ["Canjes pts local", canjesLocalPts],
-        ["Venta en canje", `$${state.metrics.montoCanjeTotal}`]
+        ["Escaneos", state.metrics.escaneosQr], ["Tokens", state.metrics.tokensEmitidos],
+        ["Giros", state.metrics.girosCompletados], ["Canjes", canjeados],
+        ["Canjes pts red", net.canjes.filter(c => c.local === LOCAL_SLUG).length],
+        ["Venta canje", `$${state.metrics.montoCanjeTotal}`]
       ];
       const kg = document.getElementById("kpiGrid"); kg.textContent = "";
-      kpis.forEach(([l, v]) => {
-        const d = document.createElement("div"); d.className = "kpi";
-        d.innerHTML = `<span class="muted"></span><strong></strong>`;
-        d.children[0].textContent = l; d.children[1].textContent = v; kg.appendChild(d);
-      });
+      kpis.forEach(([l, v]) => { const d = document.createElement("div"); d.className="kpi"; d.innerHTML=`<span class="muted"></span><strong></strong>`; d.children[0].textContent=l; d.children[1].textContent=v; kg.appendChild(d); });
 
       const hoy = todayKey();
       const hoyMap = state.entregasDia[hoy] || {};
@@ -314,55 +348,45 @@
       const stb = document.getElementById("slotsStatsTbody"); stb.textContent = "";
       const tb = document.getElementById("slotsTbody"); tb.textContent = "";
       SLOTS_BASE.forEach((b, i) => {
-        const genBase = generales[i]?.base || b.base;
+        const gen = generales[i] || { ...b, editable: true };
+        const editable = gen.editable !== false;
         const cur = state.slots[i] || { custom: "", fechaFin: "", usarCustom: false };
         const vigente = !cur.fechaFin || cur.fechaFin >= hoy;
-        const titulo = (cur.usarCustom && cur.custom.trim() && vigente) ? cur.custom.trim() : genBase;
-        const hoyCnt = Number(hoyMap[b.slot] || 0), totCnt = Number(totMap[b.slot] || 0);
-        const pct = sumTotal ? ((totCnt / sumTotal) * 100) : 0;
+        const usar = editable && cur.usarCustom && cur.custom.trim() && vigente;
+        const titulo = usar ? cur.custom.trim() : gen.base;
 
+        const hoyCnt = Number(hoyMap[b.slot] || 0), totCnt = Number(totMap[b.slot] || 0);
+        const pct = sumTotal ? (totCnt / sumTotal) * 100 : 0;
         const trS = document.createElement("tr");
         const bw = document.createElement("div"); bw.className = "bar-wrap";
-        const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = `${Math.min(100, pct)}%`;
-        bw.appendChild(bar);
-        [b.slot, titulo, hoyCnt, totCnt, `${pct.toFixed(1)}%`, bw].forEach(v => {
-          const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trS.appendChild(td);
-        });
+        const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = `${Math.min(100, pct)}%`; bw.appendChild(bar);
+        [b.slot, titulo, hoyCnt, totCnt, `${pct.toFixed(1)}%`, bw].forEach(v => { const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trS.appendChild(td); });
         stb.appendChild(trS);
 
         const trC = document.createElement("tr");
-        const inp = document.createElement("input"); inp.value = cur.custom; inp.placeholder = "Premio propio"; inp.maxLength = 40;
-        const dateInp = document.createElement("input"); dateInp.type = "date"; dateInp.value = cur.fechaFin || "";
-        const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = cur.usarCustom;
-        [b.slot, `${b.peso}%`, genBase, inp, dateInp, chk].forEach(v => {
-          const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trC.appendChild(td);
-        });
+        const inp = document.createElement("input"); inp.value = cur.custom; inp.placeholder = editable ? "Premio propio" : "Bloqueado por admin"; inp.disabled = !editable;
+        const dInp = document.createElement("input"); dInp.type = "date"; dInp.value = cur.fechaFin || ""; dInp.disabled = !editable;
+        const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = Boolean(editable && cur.usarCustom); chk.disabled = !editable;
+        [b.slot, `${b.peso}%`, gen.base, inp, dInp, chk].forEach(v => { const td = document.createElement("td"); if (v instanceof HTMLElement) td.appendChild(v); else td.textContent = v; trC.appendChild(td); });
         tb.appendChild(trC);
-      });
-
-      const ptb = document.getElementById("ptsHistTbody"); ptb.textContent = "";
-      net.canjes.slice(0, 20).forEach(r => {
-        const tr = document.createElement("tr");
-        [r.fecha, r.local, r.ref, `-${r.puntos}`, r.premio].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-        ptb.appendChild(tr);
       });
 
       const hb = document.getElementById("histTbody"); hb.textContent = "";
       state.cupones.slice(0, 30).forEach(c => {
         const tr = document.createElement("tr");
-        const est = (c.estado === "activo" && c.vence < todayKey()) ? "vencido" : c.estado;
+        const est = (c.estado === "activo" && c.vence < hoy) ? "vencido" : c.estado;
         [c.code, c.titulo, c.vence, est, `$${c.montoCompra || 0}`].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
         hb.appendChild(tr);
       });
     }
 
     document.getElementById("genTokenBtn").addEventListener("click", () => {
-      if (!unlocked) return;
+      if (!unlocked || !hasLocalParam) return;
       state = loadState();
       const code = randCode(`${LOCAL_SLUG}-`, 4);
       state.tokens.unshift({ code, used: false, createdAt: new Date().toISOString(), usedAt: null });
       state.metrics.tokensEmitidos += 1;
-      save(); renderAll();
+      save(); renderLocal();
       document.getElementById("tokenOut").value = code;
       document.getElementById("copyMsg").textContent = "Token listo para copiar.";
     });
@@ -370,89 +394,76 @@
     document.getElementById("copyTokenBtn").addEventListener("click", async () => {
       const inp = document.getElementById("tokenOut");
       if (!inp.value) return;
-      try { await navigator.clipboard.writeText(inp.value); }
-      catch { inp.select(); document.execCommand("copy"); }
+      try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand("copy"); }
       document.getElementById("copyMsg").textContent = `Copiado: ${inp.value}`;
     });
 
     document.getElementById("ptsRedeemBtn").addEventListener("click", () => {
-      if (!unlocked) return;
+      if (!unlocked || !hasLocalParam) return;
       const net = loadNetworkPoints();
       const ref = document.getElementById("ptsAliasInp").value.trim().toLowerCase();
       const costo = Math.max(0, Number(document.getElementById("ptsCostoInp").value || 0));
       const premio = document.getElementById("ptsItemInp").value.trim() || "Canje de puntos";
       const box = document.getElementById("ptsRedeemBox");
-      if (!ref || costo <= 0) { box.textContent = "Completá cliente y puntos a descontar."; return; }
-
       const hoy = todayKey();
-      const lotes = net.lotes.filter(l => l.ref === ref && l.restante > 0 && l.venceEn >= hoy).sort((a, b) => a.venceEn.localeCompare(b.venceEn));
-      const disp = lotes.reduce((a, b) => a + b.restante, 0);
-      if (disp < costo) { box.textContent = `Puntos activos insuficientes en red (tiene ${disp} pts).`; return; }
-
+      const lotes = net.lotes.filter(l => l.ref === ref && l.restante > 0 && l.venceEn >= hoy).sort((a,b)=>a.venceEn.localeCompare(b.venceEn));
+      const disp = lotes.reduce((a,b)=>a+b.restante,0);
+      if (!ref || costo <= 0 || disp < costo) { box.textContent = `Saldo insuficiente (${disp} pts).`; return; }
       let faltan = costo;
-      for (const l of lotes) { const tomar = Math.min(l.restante, faltan); l.restante -= tomar; faltan -= tomar; if (faltan <= 0) break; }
+      for (const l of lotes) { const t = Math.min(l.restante, faltan); l.restante -= t; faltan -= t; if (faltan <= 0) break; }
       net.canjes.unshift({ fecha: hoy, local: LOCAL_SLUG, ref, puntos: costo, premio });
       localStorage.setItem(NET_KEY, JSON.stringify(net));
-      renderAll();
-      box.textContent = `Canje registrado en ${LOCAL_SLUG}: -${costo} pts (${premio}). Saldo restante: ${activeNetPoints(ref)} pts.`;
+      renderLocal();
+      box.textContent = `Canjeado -${costo} pts (${premio}) en ${LOCAL_SLUG}.`;
     });
 
-    function findCup() {
-      const q = document.getElementById("cupInp").value.trim().toUpperCase();
-      return state.cupones.find(c => c.code === q);
-    }
+    function findCup() { return state.cupones.find(c => c.code === document.getElementById("cupInp").value.trim().toUpperCase()); }
     document.getElementById("checkBtn").addEventListener("click", () => {
-      if (!unlocked) return;
+      if (!unlocked || !hasLocalParam) return;
       state = loadState();
       const cup = findCup(); const box = document.getElementById("cupBox");
-      if (!cup) { box.textContent = "Cupón inexistente en este local."; return; }
+      if (!cup) { box.textContent = "Cupón inexistente."; return; }
       const est = (cup.estado === "activo" && cup.vence < todayKey()) ? "vencido" : cup.estado;
       box.textContent = `${cup.titulo} | Mín: $${cup.minCompra} | Vence: ${cup.vence} | Estado: ${est}`;
     });
     document.getElementById("redeemBtn").addEventListener("click", () => {
-      if (!unlocked) return;
+      if (!unlocked || !hasLocalParam) return;
       state = loadState();
       const cup = findCup(); const box = document.getElementById("cupBox");
-      if (!cup) { box.textContent = "Cupón inexistente en este local."; return; }
-      if (cup.estado === "canjeado") { box.textContent = "Ya fue canjeado."; return; }
-      if (cup.vence < todayKey()) { box.textContent = "Cupón vencido."; return; }
+      if (!cup || cup.estado === "canjeado" || cup.vence < todayKey()) { box.textContent = "No canjeable."; return; }
       const monto = Math.max(0, Number(document.getElementById("montoInp").value || 0));
       cup.estado = "canjeado"; cup.canjeadoEn = new Date().toISOString(); cup.montoCompra = monto;
       state.metrics.montoCanjeTotal += monto;
-      save(); renderAll();
-      box.textContent = `Canjeado: ${cup.code} (${cup.titulo}).`;
-    });
-
-    document.getElementById("saveMetaBtn").addEventListener("click", async () => {
-      if (!unlocked) return;
-      const n = document.getElementById("nombreInp").value.trim();
-      const p = document.getElementById("nuevoPinInp").value;
-      if (n) state.nombre = n.slice(0, 40);
-      if (p && p.length >= 4) {
-        state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:${p}`);
-        localStorage.removeItem(SESSION_KEY); document.getElementById("nuevoPinInp").value = "";
-      }
-      save(); renderAll();
-      document.getElementById("metaMsg").textContent = "Datos del local guardados.";
+      save(); renderLocal();
+      box.textContent = `Canjeado: ${cup.code}.`;
     });
 
     document.getElementById("saveSlotsBtn").addEventListener("click", () => {
-      if (!unlocked) return;
+      if (!unlocked || !hasLocalParam) return;
       const rows = [...document.querySelectorAll("#slotsTbody tr")];
       state.slots = rows.map((tr, i) => ({
         slot: SLOTS_BASE[i].slot,
-        custom: tr.children[3].firstChild.value.trim().slice(0, 40),
+        custom: tr.children[3].firstChild.value.trim().slice(0, 45),
         fechaFin: tr.children[4].firstChild.value || "",
         usarCustom: tr.children[5].firstChild.checked
       }));
-      save(); renderAll();
+      save(); renderLocal();
       document.getElementById("cfgMsg").textContent = "Premios guardados.";
+    });
+
+    document.getElementById("saveMetaBtn").addEventListener("click", async () => {
+      if (!unlocked || !hasLocalParam) return;
+      const n = document.getElementById("nombreInp").value.trim();
+      const p = document.getElementById("nuevoPinInp").value;
+      if (n) state.nombre = n.slice(0, 40);
+      if (p && p.length >= 4) { state.salt = randCode("S_", 8); state.pinHash = await sha256(`${state.salt}:${p}`); localStorage.removeItem(SESSION_KEY); document.getElementById("nuevoPinInp").value = ""; }
+      save(); renderLocal();
+      document.getElementById("cfgMsg").textContent = "Datos actualizados.";
     });
 
     document.getElementById("exportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify({ local: LOCAL_SLUG, state, redPuntos: loadNetworkPoints() }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = `stand-${LOCAL_SLUG}-${todayKey()}.json`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `panel-${LOCAL_SLUG}-${todayKey()}.json`; a.click();
     });
 
     (function checkSession() {
