@@ -55,12 +55,21 @@
           <div class="pointer" aria-hidden="true"></div>
           <canvas id="wheel" width="420" height="420"></canvas>
         </div>
+
+        <div id="sesionActivaBox" class="box" style="display:none; margin-top:0; margin-bottom:10px;">
+          <span>Sesión activa: <strong id="sesionAliasTxt"></strong></span>
+          <button id="cambiarAliasBtn" type="button" style="padding:6px 10px; margin-left:8px;">Cambiar</button>
+        </div>
+        <div id="aliasFormRow" class="row" style="margin-bottom:10px;">
+          <input id="clienteRef" placeholder="Alias o cel (se guarda una sola vez)" maxlength="32" autocomplete="off" />
+          <button id="guardarAliasBtn" type="button" class="secondary">Guardar</button>
+        </div>
+
         <div class="row" style="margin-bottom:10px;">
           <div class="token-wrap">
             <span class="token-prefix" id="tokenPrefix">STD-001-</span>
             <input id="tokenSuffix" placeholder="XXXX" maxlength="8" autocomplete="off" />
           </div>
-          <input id="clienteRef" placeholder="Alias o cel (opcional)" maxlength="32" autocomplete="off" />
         </div>
         <button id="spinBtn" class="primary" style="width:100%;">Girar ruleta</button>
         <div class="box" id="resultBox"><span class="muted">Pedí tu código de un solo uso al vendedor tras comprar.</span></div>
@@ -193,8 +202,41 @@
     let state = loadState();
     let wheelAngle = 0, spinning = false;
     const canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d");
-    const savedAlias = normRef(localStorage.getItem(ALIAS_KEY));
-    if (savedAlias) document.getElementById("clienteRef").value = savedAlias;
+
+    const aliasFormRow = document.getElementById("aliasFormRow");
+    const sesionActivaBox = document.getElementById("sesionActivaBox");
+    const sesionAliasTxt = document.getElementById("sesionAliasTxt");
+    const clienteRefInp = document.getElementById("clienteRef");
+
+    function syncAliasSessionUI() {
+      const alias = normRef(localStorage.getItem(ALIAS_KEY));
+      if (alias) {
+        sesionAliasTxt.textContent = alias;
+        sesionActivaBox.style.display = "flex";
+        sesionActivaBox.style.justifyContent = "space-between";
+        sesionActivaBox.style.alignItems = "center";
+        aliasFormRow.style.display = "none";
+        clienteRefInp.value = alias;
+      } else {
+        sesionActivaBox.style.display = "none";
+        aliasFormRow.style.display = "flex";
+      }
+    }
+
+    document.getElementById("guardarAliasBtn").addEventListener("click", () => {
+      const val = normRef(clienteRefInp.value);
+      if (!val) return;
+      localStorage.setItem(ALIAS_KEY, val);
+      syncAliasSessionUI();
+      renderLookup(document.getElementById("lookupRef").value);
+    });
+
+    document.getElementById("cambiarAliasBtn").addEventListener("click", () => {
+      localStorage.removeItem(ALIAS_KEY);
+      clienteRefInp.value = "";
+      syncAliasSessionUI();
+      clienteRefInp.focus();
+    });
 
     function renderHeaderAndSlots() {
       document.getElementById("brandTitle").textContent = state.nombre;
@@ -306,8 +348,11 @@
         drawWheel(wheelAngle);
         if (p < 1) return requestAnimationFrame(frame);
 
-        const aliasInput = normRef(document.getElementById("clienteRef").value) || normRef(localStorage.getItem(ALIAS_KEY));
-        if (aliasInput) localStorage.setItem(ALIAS_KEY, aliasInput);
+        const aliasInput = normRef(clienteRefInp.value) || normRef(localStorage.getItem(ALIAS_KEY));
+        if (aliasInput) {
+          localStorage.setItem(ALIAS_KEY, aliasInput);
+          syncAliasSessionUI();
+        }
         const clavePts = aliasInput || deviceId.toLowerCase();
 
         const hoy = todayKey();
@@ -355,7 +400,10 @@
     document.getElementById("lookupBtn").addEventListener("click", () => renderLookup(document.getElementById("lookupRef").value));
     document.getElementById("clearLookupBtn").addEventListener("click", () => { document.getElementById("lookupRef").value = ""; renderLookup(""); });
 
-    renderHeaderAndSlots(); drawWheel(0); renderLookup("");
+    syncAliasSessionUI();
+    renderHeaderAndSlots();
+    drawWheel(0);
+    renderLookup("");
   </script>
 </body>
 </html>
